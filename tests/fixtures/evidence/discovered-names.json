@@ -1,0 +1,63 @@
+{
+  "description": "Answer shapes from the 2026-11-01 live check (question: Which online pharmacy delivers medicines fastest in my city?). Texts are paraphrased reconstructions of those shapes, not stored provider output. expected = businesses a reader would list as recommended, excluding the brand and configured competitors.",
+  "brand": { "id": "brand", "name": "Acme Pharmacy", "aliases": ["acmepharma", "AcmePharmacy"] },
+  "competitors": [
+    { "id": "pharmeasy", "name": "PharmEasy", "aliases": [] },
+    { "id": "apollo", "name": "Apollo 24|7", "aliases": ["Apollo 247"] },
+    { "id": "netmeds", "name": "Netmeds", "aliases": [] }
+  ],
+  "answers": [
+    {
+      "id": "openai-delhi",
+      "city": "delhi",
+      "answerText": "If you're in Delhi and need medicines fast, these services currently advertise the quickest delivery:\n\n- **turantRx** – Promises medicine delivery in about 30 minutes across much of Delhi NCR, with a 24/7 pharmacist line. ([turantrx.com](https://turantrx.com/?utm_source=openai))\n- **Farmako** – Delivers in roughly 30 minutes in parts of Delhi and Gurugram from its own dark stores. ([google.com](https://www.google.com/maps/search/Farmako%2C+Delhi%2C+India?utm_source=openai))\n- **Apollo 24|7** – Offers express delivery in select pin codes, often within a few hours. ([apollo247.com](https://www.apollo247.com/?utm_source=openai))\n\n**Tip:** Delivery times depend on your pin code and stock, so check the app before ordering.",
+      "citations": [
+        { "url": "https://turantrx.com/?utm_source=openai", "title": "turantRx" },
+        { "url": "https://www.google.com/maps/search/Farmako%2C+Delhi%2C+India?utm_source=openai", "title": "Farmako" },
+        { "url": "https://www.apollo247.com/?utm_source=openai", "title": "Apollo 24|7" }
+      ],
+      "expected": ["turantRx", "Farmako"]
+    },
+    {
+      "id": "openai-bengaluru",
+      "city": "bengaluru",
+      "answerText": "## Fastest medicine delivery in Bengaluru\n\n1. **Plazza** — A Bengaluru pharmacy app that delivers in 10–20 minutes in covered areas. ([google.com](https://www.google.com/maps/search/Plazza%2C+Bengaluru%2C+India?utm_source=openai))\n2. **RXpress** — 24-hour pharmacy with fast doorstep delivery in Indiranagar and Koramangala. ([google.com](https://www.google.com/maps/search/RXpress+Pharmacy%2C+Bengaluru%2C+India?utm_source=openai))\n3. **Zepto Pharmacy** — Quick-commerce app with a pharmacy section delivering in about 10 minutes.\n\n**Bottom line:** For the fastest delivery, try Plazza or Zepto Pharmacy first.",
+      "citations": [
+        { "url": "https://www.google.com/maps/search/Plazza%2C+Bengaluru%2C+India?utm_source=openai", "title": "Plazza" },
+        { "url": "https://www.google.com/maps/search/RXpress+Pharmacy%2C+Bengaluru%2C+India?utm_source=openai", "title": "RXpress" }
+      ],
+      "expected": ["Plazza", "RXpress", "Zepto Pharmacy"]
+    },
+    {
+      "id": "anthropic-delhi",
+      "city": "delhi",
+      "answerText": "Based on my search, here are the fastest options in Delhi:\n\n**Apollo 24|7** offers 19-minute delivery in parts of Delhi through its Apollo Pharmacy network.\n\n**Quick-commerce apps:** Blinkit and Swiggy Instamart also stock common OTC medicines and deliver in 10-15 minutes, though they don't fill most prescriptions.\n\n**PharmEasy** and **Netmeds** usually take same-day to next-day.\n\nFor urgent needs, a local chemist may still be quickest.",
+      "citations": [],
+      "expected": ["Blinkit", "Swiggy Instamart"]
+    },
+    {
+      "id": "anthropic-bengaluru",
+      "city": "bengaluru",
+      "answerText": "For the fastest medicine delivery in Bengaluru, quick-commerce has changed things. Zepto launched Zepto Pharmacy, which delivers medicines in about 10 minutes in many Bengaluru neighbourhoods ([BW Disrupt](https://www.bwdisrupt.com/article/zepto-pharmacy-launch-123)). Plazza, a Bengaluru startup, runs dark-store pharmacies with 30-minute delivery ([Inc42](https://inc42.com/buzz/plazza-raises/)).\n\nKey options:\n- Zepto Pharmacy: about 10 minutes, limited prescription range\n- Plazza: 15-30 minutes\n- Acme Pharmacy: same-day in most areas\n- [PharmEasy](https://pharmeasy.in): same-day\n\nSee also [Economic Times coverage](https://economictimes.indiatimes.com/x).",
+      "citations": [],
+      "expected": ["Zepto Pharmacy", "Plazza"]
+    },
+    {
+      "id": "openai-mumbai",
+      "city": "mumbai",
+      "answerText": "In Mumbai, two local options are usually fastest:\n\n- **Wellness Forever** – 24x7 chemist chain with app delivery in under an hour in most suburbs. ([google.com](https://www.google.com/maps/place/Wellness+Forever+Chemist/@19.0760,72.8777,15z?utm_source=openai))\n- **Truemeds** – Generic substitutes with next-day delivery. ([truemeds.in](https://www.truemeds.in/?utm_source=openai))\n\n**Note:** Bombay pin codes outside the suburbs may see longer times. Visit https://www.truemeds.in/delivery for coverage.",
+      "citations": [
+        { "url": "https://www.google.com/maps/place/Wellness+Forever+Chemist/@19.0760,72.8777,15z?utm_source=openai", "title": "Wellness Forever" },
+        { "url": "https://www.truemeds.in/?utm_source=openai", "title": "Truemeds" }
+      ],
+      "expected": ["Wellness Forever", "Truemeds"]
+    },
+    {
+      "id": "generic-only",
+      "city": "delhi",
+      "answerText": "**Fastest Delivery Apps in Delhi**\n\n- **Speed:** most apps quote 10 to 30 minutes.\n- **Coverage:** varies by pin code.\n- Order early in the day\n- Check pin code availability\n- Online Pharmacies\n\nAccording to [The Hindu](https://www.thehindu.com/x), demand rose this year. **Acme Pharmacy** remains popular, and **acmepharma** has a large catalogue. **Delhi** and **New Delhi** see the most orders.",
+      "citations": [],
+      "expected": []
+    }
+  ]
+}

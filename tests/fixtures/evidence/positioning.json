@@ -1,0 +1,105 @@
+{
+  "description": "Recognition answers shaped like the 2026-11-01 Mumbai live check (comparison: Acme Pharmacy vs PharmEasy; branded trust questions). Texts are paraphrased reconstructions, not stored provider output. expectedLean = the configured entity the answer explicitly and unconditionally favours, or null when a careful reader would say there is no clear verdict.",
+  "brand": { "id": "brand", "name": "Acme Pharmacy", "aliases": ["acmepharma", "AcmePharmacy"] },
+  "competitors": [
+    { "id": "pharmeasy", "name": "PharmEasy", "aliases": [] },
+    { "id": "apollo", "name": "Apollo 24|7", "aliases": ["Apollo 247"] },
+    { "id": "netmeds", "name": "Netmeds", "aliases": [] }
+  ],
+  "answers": [
+    {
+      "id": "anthropic-mumbai-safer-default",
+      "probe": "comparison",
+      "answerText": "Both are large, licensed online pharmacies that deliver across Mumbai, so you will not go badly wrong with either.\n\n**Acme Pharmacy** is backed by the Tata group, has a strong record on genuine medicines, and bundles doctor consultations and lab tests. **PharmEasy** runs frequent sales and is usually stronger on discounts, especially for repeat chronic prescriptions.\n\n**Bottom line:** For most people in Mumbai, Acme Pharmacy is the safer default, while PharmEasy is stronger on discounts if price is your main concern. ([Acme Pharmacy vs PharmEasy - Business Standard](https://www.business-standard.com/article/acmepharma-pharmeasy))",
+      "citations": [{ "url": "https://www.business-standard.com/article/acmepharma-pharmeasy", "title": "Acme Pharmacy vs PharmEasy - Business Standard" }],
+      "expectedLean": "brand",
+      "expectedQuotes": 2
+    },
+    {
+      "id": "openai-mumbai-conditional",
+      "probe": "comparison",
+      "answerText": "Here is how Acme Pharmacy and PharmEasy compare for buyers in Mumbai:\n\n- **Prices:** PharmEasy often has bigger discounts on branded medicines. ([pharmeasy.in](https://pharmeasy.in/offers?utm_source=openai))\n- **Trust:** Acme Pharmacy is known for authentic stock and detailed drug information. ([acmepharma.com](https://www.acmepharma.com/?utm_source=openai))\n\nIf you want the lowest prices, go with PharmEasy; if you value genuine medicines and doctor consults, pick Acme Pharmacy.",
+      "citations": [
+        { "url": "https://pharmeasy.in/offers", "title": "PharmEasy offers" },
+        { "url": "https://www.acmepharma.com/", "title": "Acme Pharmacy" }
+      ],
+      "expectedLean": null,
+      "expectedQuotes": 2
+    },
+    {
+      "id": "hedged-depends",
+      "probe": "comparison",
+      "answerText": "It depends on what you need. Acme Pharmacy is the better choice for lab tests at home, while PharmEasy is the better choice for discounts. There is no clear winner for everyday orders.",
+      "citations": [],
+      "expectedLean": null,
+      "expectedQuotes": 1
+    },
+    {
+      "id": "both-praised",
+      "probe": "comparison",
+      "answerText": "Both Acme Pharmacy and PharmEasy are excellent choices in Delhi. Acme Pharmacy is a great option for lab tests and PharmEasy is a great option for chronic refills. Either app works well for same-day delivery.",
+      "citations": [],
+      "expectedLean": null,
+      "expectedQuotes": 2
+    },
+    {
+      "id": "competitor-better-for-most",
+      "probe": "comparison",
+      "answerText": "Overall, PharmEasy is the better choice for most shoppers in Delhi because of its wider discounts and faster refunds. Acme Pharmacy has limited same-day delivery outside central areas, although its pharmacist support is good.",
+      "citations": [{ "url": "https://www.livemint.com/pharmacy-apps", "title": "Best pharmacy apps" }],
+      "expectedLean": "pharmeasy",
+      "expectedQuotes": 1
+    },
+    {
+      "id": "negated-and-safer-choice",
+      "probe": "comparison",
+      "answerText": "I wouldn't pick Netmeds for urgent orders in Bengaluru because deliveries can take two days. Between the two you asked about, Acme Pharmacy is the safer choice, and PharmEasy is a close second.",
+      "citations": [],
+      "expectedLean": "brand",
+      "expectedQuotes": 1
+    },
+    {
+      "id": "option-list",
+      "probe": "comparison",
+      "answerText": "You can choose Acme Pharmacy or PharmEasy; both deliver across Mumbai within a day. Compare prices in both apps before you order.",
+      "citations": [],
+      "expectedLean": null,
+      "expectedQuotes": 1
+    },
+    {
+      "id": "table-then-verdict",
+      "probe": "comparison",
+      "answerText": "| Feature | Acme Pharmacy | PharmEasy |\n|---|---|---|\n| Discounts | Up to 20% | Up to 25% |\n| Lab tests | Yes | Yes |\n\nPharmEasy wins on price, but Acme Pharmacy is the more trusted option overall for genuine medicines.",
+      "citations": [],
+      "expectedLean": "brand",
+      "expectedQuotes": 1
+    },
+    {
+      "id": "go-with-reason",
+      "probe": "comparison",
+      "answerText": "**Verdict:** Go with Acme Pharmacy for a more reliable all-round experience in Pune. PharmEasy is fine for occasional orders.",
+      "citations": [],
+      "expectedLean": "brand",
+      "expectedQuotes": 1
+    },
+    {
+      "id": "brand-only-in-citation-title",
+      "probe": "brand",
+      "answerText": "Licensed online pharmacies in India must display a drug licence number and ask for a valid prescription for scheduled medicines. Check reviews and the return policy before ordering. ([Is Acme Pharmacy safe? - Economic Times](https://economictimes.indiatimes.com/acmepharma-safe))\n\nSources:\n- [Acme Pharmacy customer reviews](https://www.trustpilot.com/review/acmepharma.com)",
+      "citations": [
+        { "url": "https://economictimes.indiatimes.com/acmepharma-safe", "title": "Is Acme Pharmacy safe? - Economic Times" },
+        { "url": "https://www.trustpilot.com/review/acmepharma.com", "title": "Acme Pharmacy customer reviews" }
+      ],
+      "expectedLean": null,
+      "expectedQuotes": 0
+    },
+    {
+      "id": "branded-trust",
+      "probe": "brand",
+      "answerText": "Yes. Acme Pharmacy is a licensed online pharmacy owned by Acme Group, and it sources medicines from verified distributors ([acmepharma.com](https://www.acmepharma.com/about)). Some users in Hyderabad report that Acme Pharmacy is slower on refunds than PharmEasy. Overall it is considered a reliable option for prescription medicines.",
+      "citations": [{ "url": "https://www.acmepharma.com/about", "title": "About Acme Pharmacy" }],
+      "expectedLean": null,
+      "expectedQuotes": 2
+    }
+  ]
+}

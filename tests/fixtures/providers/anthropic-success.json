@@ -1,0 +1,31 @@
+{
+  "id": "msg_1",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    { "type": "text", "text": "I will search." },
+    { "type": "server_tool_use", "id": "srvtoolu_1", "name": "web_search", "input": { "query": "best crm" } },
+    {
+      "type": "web_search_tool_result",
+      "tool_use_id": "srvtoolu_1",
+      "content": [{ "type": "web_search_result", "url": "https://example.com/ignored", "title": "Ignored" }]
+    },
+    {
+      "type": "text",
+      "text": "Acme leads the category. ",
+      "citations": [
+        { "type": "web_search_result_location", "url": "https://example.com/a", "title": "Source A", "cited_text": "x" },
+        { "type": "web_search_result_location", "url": "https://example.com/b", "title": "Source B", "cited_text": "y" }
+      ]
+    },
+    {
+      "type": "text",
+      "text": "Beta follows.",
+      "citations": [
+        { "type": "web_search_result_location", "url": "https://example.com/a", "title": "Source A again", "cited_text": "z" },
+        { "type": "char_location", "document_title": "doc" }
+      ]
+    }
+  ],
+  "usage": { "input_tokens": 120, "output_tokens": 80, "server_tool_use": { "web_search_requests": 2 } }
+}

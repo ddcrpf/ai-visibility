@@ -1,0 +1,19 @@
+"use client"
+
+import { useRouter } from "next/navigation"
+
+import { ReportFilters } from "@/components/report/report-filters"
+import { serializeReportFilters } from "@/features/reporting/search-params"
+import type { ReportFilters as ReportFilterValues } from "@/features/reporting/types"
+
+export function ReportFilterBar({ value, basePath = "/overview", lockScope = false }: { value: ReportFilterValues; basePath?: string; lockScope?: boolean }) {
+  const router = useRouter()
+
+  return (
+    <ReportFilters
+      lockScope={lockScope}
+      value={value}
+      onApply={(filters) => router.push(`${basePath}?${serializeReportFilters(filters).toString()}`)}
+    />
+  )
+}

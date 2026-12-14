@@ -1,0 +1,605 @@
+[
+  {
+    "text": "I ate a pineapple pie.",
+    "entities": [
+      {
+        "id": "apple",
+        "name": "Apple",
+        "aliases": [
+          "Apple Inc"
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "text": "Apple released a new phone.",
+    "entities": [
+      {
+        "id": "apple",
+        "name": "Apple",
+        "aliases": [
+          "Apple Inc"
+        ]
+      }
+    ],
+    "expected": [
+      "apple"
+    ]
+  },
+  {
+    "text": "Hola amigos, como estan?",
+    "entities": [
+      {
+        "id": "ola",
+        "name": "Ola",
+        "aliases": [
+          "Ola Electric"
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "text": "Ola Electric launched a scooter.",
+    "entities": [
+      {
+        "id": "ola",
+        "name": "Ola",
+        "aliases": [
+          "Ola Electric"
+        ]
+      },
+      {
+        "id": "ola-cabs",
+        "name": "Ola Cabs",
+        "aliases": [
+          "Ola"
+        ]
+      }
+    ],
+    "expected": [
+      "ola"
+    ]
+  },
+  {
+    "text": "Book an Ola to the airport.",
+    "entities": [
+      {
+        "id": "ola-cabs",
+        "name": "Ola Cabs",
+        "aliases": [
+          "Ola"
+        ]
+      }
+    ],
+    "expected": [
+      "ola-cabs"
+    ]
+  },
+  {
+    "text": "Notion's templates are popular.",
+    "entities": [
+      {
+        "id": "notion",
+        "name": "Notion",
+        "aliases": []
+      }
+    ],
+    "expected": [
+      "notion"
+    ]
+  },
+  {
+    "text": "The Apple-branded charger works.",
+    "entities": [
+      {
+        "id": "apple",
+        "name": "Apple",
+        "aliases": [
+          "Apple Inc"
+        ]
+      }
+    ],
+    "expected": [
+      "apple"
+    ]
+  },
+  {
+    "text": "Slack, Notion, and Apple are tools.",
+    "entities": [
+      {
+        "id": "slack",
+        "name": "Slack",
+        "aliases": []
+      },
+      {
+        "id": "notion",
+        "name": "Notion",
+        "aliases": []
+      },
+      {
+        "id": "apple",
+        "name": "Apple",
+        "aliases": [
+          "Apple Inc"
+        ]
+      }
+    ],
+    "expected": [
+      "slack",
+      "notion",
+      "apple"
+    ]
+  },
+  {
+    "text": "(Notion) is a workspace.",
+    "entities": [
+      {
+        "id": "notion",
+        "name": "Notion",
+        "aliases": []
+      }
+    ],
+    "expected": [
+      "notion"
+    ]
+  },
+  {
+    "text": "Is it Notion? Yes.",
+    "entities": [
+      {
+        "id": "notion",
+        "name": "Notion",
+        "aliases": []
+      }
+    ],
+    "expected": [
+      "notion"
+    ]
+  },
+  {
+    "text": "notion NOTION Notion",
+    "entities": [
+      {
+        "id": "notion",
+        "name": "Notion",
+        "aliases": []
+      }
+    ],
+    "expected": [
+      "notion"
+    ]
+  },
+  {
+    "text": "Notional value is a finance term.",
+    "entities": [
+      {
+        "id": "notion",
+        "name": "Notion",
+        "aliases": []
+      }
+    ],
+    "expected": []
+  },
+  {
+    "text": "Slacking off is not Slack.",
+    "entities": [
+      {
+        "id": "slack",
+        "name": "Slack",
+        "aliases": []
+      }
+    ],
+    "expected": [
+      "slack"
+    ]
+  },
+  {
+    "text": "Slacking off all day.",
+    "entities": [
+      {
+        "id": "slack",
+        "name": "Slack",
+        "aliases": []
+      }
+    ],
+    "expected": []
+  },
+  {
+    "text": "HDFC offers home loans.",
+    "entities": [
+      {
+        "id": "hdfc",
+        "name": "HDFC Bank",
+        "aliases": [
+          "HDFC"
+        ]
+      }
+    ],
+    "expected": [
+      "hdfc"
+    ]
+  },
+  {
+    "text": "HDFC Bank offers home loans.",
+    "entities": [
+      {
+        "id": "hdfc",
+        "name": "HDFC Bank",
+        "aliases": [
+          "HDFC"
+        ]
+      }
+    ],
+    "expected": [
+      "hdfc"
+    ]
+  },
+  {
+    "text": "Tata Motors and Tata Steel are group firms.",
+    "entities": [
+      {
+        "id": "tata",
+        "name": "Tata Motors",
+        "aliases": [
+          "Tata"
+        ]
+      }
+    ],
+    "expected": [
+      "tata"
+    ]
+  },
+  {
+    "text": "The tatami mat is Japanese.",
+    "entities": [
+      {
+        "id": "tata",
+        "name": "Tata Motors",
+        "aliases": [
+          "Tata"
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "text": "Apple Inc reported earnings.",
+    "entities": [
+      {
+        "id": "apple",
+        "name": "Apple",
+        "aliases": [
+          "Apple Inc"
+        ]
+      }
+    ],
+    "expected": [
+      "apple"
+    ]
+  },
+  {
+    "text": "Pineapple and Apple together.",
+    "entities": [
+      {
+        "id": "apple",
+        "name": "Apple",
+        "aliases": [
+          "Apple Inc"
+        ]
+      }
+    ],
+    "expected": [
+      "apple"
+    ]
+  },
+  {
+    "text": "ज़ोमैटो से खाना मंगाया।",
+    "entities": [
+      {
+        "id": "zomato",
+        "name": "Zomato",
+        "aliases": [
+          "ज़ोमैटो",
+          "ज़ोमाटो"
+        ]
+      }
+    ],
+    "expected": [
+      "zomato"
+    ]
+  },
+  {
+    "text": "मैंने Zomato पर ऑर्डर किया।",
+    "entities": [
+      {
+        "id": "zomato",
+        "name": "Zomato",
+        "aliases": [
+          "ज़ोमैटो",
+          "ज़ोमाटो"
+        ]
+      }
+    ],
+    "expected": [
+      "zomato"
+    ]
+  },
+  {
+    "text": "यह एक सामान्य वाक्य है।",
+    "entities": [
+      {
+        "id": "zomato",
+        "name": "Zomato",
+        "aliases": [
+          "ज़ोमैटो",
+          "ज़ोमाटो"
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "text": "SAP ist ein deutsches Softwareunternehmen.",
+    "entities": [
+      {
+        "id": "sap",
+        "name": "SAP",
+        "aliases": []
+      }
+    ],
+    "expected": [
+      "sap"
+    ]
+  },
+  {
+    "text": "Die Saplinge wachsen im Garten.",
+    "entities": [
+      {
+        "id": "sap",
+        "name": "SAP",
+        "aliases": []
+      }
+    ],
+    "expected": []
+  },
+  {
+    "text": "BMW baut Autos in München.",
+    "entities": [
+      {
+        "id": "bmw",
+        "name": "BMW",
+        "aliases": [
+          "Bayerische Motoren Werke"
+        ]
+      }
+    ],
+    "expected": [
+      "bmw"
+    ]
+  },
+  {
+    "text": "Die Bayerische Motoren Werke wurden 1916 gegründet.",
+    "entities": [
+      {
+        "id": "bmw",
+        "name": "BMW",
+        "aliases": [
+          "Bayerische Motoren Werke"
+        ]
+      }
+    ],
+    "expected": [
+      "bmw"
+    ]
+  },
+  {
+    "text": "Straßenbahn fährt am BMW-Werk vorbei.",
+    "entities": [
+      {
+        "id": "bmw",
+        "name": "BMW",
+        "aliases": [
+          "Bayerische Motoren Werke"
+        ]
+      }
+    ],
+    "expected": [
+      "bmw"
+    ]
+  },
+  {
+    "text": "Developers compare C++ and Rust.",
+    "entities": [
+      {
+        "id": "cpp",
+        "name": "C++",
+        "aliases": []
+      }
+    ],
+    "expected": [
+      "cpp"
+    ]
+  },
+  {
+    "text": "Use AWS for hosting.",
+    "entities": [
+      {
+        "id": "amazon",
+        "name": "Amazon",
+        "aliases": [
+          "AWS"
+        ]
+      }
+    ],
+    "expected": [
+      "amazon"
+    ]
+  },
+  {
+    "text": "Laws and flaws abound.",
+    "entities": [
+      {
+        "id": "amazon",
+        "name": "Amazon",
+        "aliases": [
+          "AWS"
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "text": "MSFT stock rose today.",
+    "entities": [
+      {
+        "id": "ms",
+        "name": "Microsoft",
+        "aliases": [
+          "MSFT"
+        ]
+      },
+      {
+        "id": "apple",
+        "name": "Apple",
+        "aliases": [
+          "Apple Inc"
+        ]
+      }
+    ],
+    "expected": [
+      "ms"
+    ]
+  },
+  {
+    "text": "Golang is great, so is Go.",
+    "entities": [
+      {
+        "id": "go",
+        "name": "Go",
+        "aliases": [
+          "Golang"
+        ]
+      }
+    ],
+    "expected": [
+      "go"
+    ]
+  },
+  {
+    "text": "Going to the market.",
+    "entities": [
+      {
+        "id": "go",
+        "name": "Go",
+        "aliases": [
+          "Golang"
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "text": "Nothing relevant is mentioned in this answer.",
+    "entities": [
+      {
+        "id": "apple",
+        "name": "Apple",
+        "aliases": [
+          "Apple Inc"
+        ]
+      },
+      {
+        "id": "notion",
+        "name": "Notion",
+        "aliases": []
+      },
+      {
+        "id": "slack",
+        "name": "Slack",
+        "aliases": []
+      }
+    ],
+    "expected": []
+  },
+  {
+    "text": "",
+    "entities": [
+      {
+        "id": "apple",
+        "name": "Apple",
+        "aliases": [
+          "Apple Inc"
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "text": "Apple and Microsoft compete; Apple wins.",
+    "entities": [
+      {
+        "id": "apple",
+        "name": "Apple",
+        "aliases": [
+          "Apple Inc"
+        ]
+      },
+      {
+        "id": "ms",
+        "name": "Microsoft",
+        "aliases": [
+          "MSFT"
+        ]
+      }
+    ],
+    "expected": [
+      "apple",
+      "ms"
+    ]
+  },
+  {
+    "text": "Try Notion/Slack combos.",
+    "entities": [
+      {
+        "id": "notion",
+        "name": "Notion",
+        "aliases": []
+      },
+      {
+        "id": "slack",
+        "name": "Slack",
+        "aliases": []
+      }
+    ],
+    "expected": [
+      "notion",
+      "slack"
+    ]
+  },
+  {
+    "text": "Slack_bot is a name.",
+    "entities": [
+      {
+        "id": "slack",
+        "name": "Slack",
+        "aliases": []
+      }
+    ],
+    "expected": [
+      "slack"
+    ]
+  },
+  {
+    "text": "Slack2 is not a thing.",
+    "entities": [
+      {
+        "id": "slack",
+        "name": "Slack",
+        "aliases": []
+      }
+    ],
+    "expected": []
+  }
+]

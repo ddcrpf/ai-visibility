@@ -16,7 +16,7 @@ When a page change is supposed to fix a lost question, record the question, the 
 - Perplexity is not implemented. A collector should declare location support the same way the others do and stay behind an API key.
 - Apify Google AI Overviews (`apify/google-search-scraper`, city via `locationUule`) and Apify ChatGPT (`countryCode` only) are implemented and fake-tested. Live actor output can drift; keep the parsers covered by fixtures.
 
-## Monthly India AI Visibility Index
+## Monthly India recommendation index
 
 A published, repeatable run: the same questions, the same cities, the same collectors, the same codebook, with the spend cap and the raw answers. No real client brand. The index is a report someone can recompute, not a scoreboard we host.
 

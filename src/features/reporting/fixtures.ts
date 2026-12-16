@@ -94,9 +94,9 @@ export const rapidReportFixture: VisibilityReport = {
   ],
   citations: [
     { id: "c1", title: "AI Brand Visibility Research", domain: "example.com", url: "https://example.com", count: 12, change: 4, category: "top", summary: "Your original framework is the most frequently cited owned source.", evidenceCount: 12, surfaces: ["ChatGPT", "Claude"], runDate: "2026-10-04" },
-    { id: "c2", title: "AI Visibility Platforms Compared", domain: "industry-media.example", url: "https://industry-media.example", count: 7, change: 7, category: "new", summary: "A new comparison article introduced the brand to discovery answers.", evidenceCount: 7, surfaces: ["Google AI Overviews"], runDate: "2026-10-04" },
+    { id: "c2", title: "Answer engine platforms compared", domain: "industry-media.example", url: "https://industry-media.example", count: 7, change: 7, category: "new", summary: "A new comparison article introduced the brand to discovery answers.", evidenceCount: 7, surfaces: ["Google AI Overviews"], runDate: "2026-10-04" },
     { id: "c3", title: "The State of Generative Search", domain: "growthcollective.io", url: "https://growthcollective.io", count: 9, change: 5, category: "gaining", summary: "This independent industry report is gaining influence across surfaces.", evidenceCount: 9, surfaces: ["ChatGPT", "Google AI Overviews"], runDate: "2026-10-04" },
-    { id: "c4", title: "AI Visibility Review", domain: "saasbrief.com", url: "https://saasbrief.com", count: 8, change: 2, category: "top", summary: "A product review supports evaluation-stage queries.", evidenceCount: 8, surfaces: ["Claude"], runDate: "2026-10-04" },
+    { id: "c4", title: "Product review", domain: "saasbrief.com", url: "https://saasbrief.com", count: 8, change: 2, category: "top", summary: "A product review supports evaluation-stage queries.", evidenceCount: 8, surfaces: ["Claude"], runDate: "2026-10-04" },
   ],
   sources: [
     { label: "Owned content", count: 14, share: 32.6, domains: ["example.com"] },

@@ -1,7 +1,10 @@
 /**
- * Display name for the project. Rename the product here; the README and the CLI both read this.
- * The npm package name stays `ai-visibility` until a publish name is chosen.
+ * Display name. The GitHub repository stays github.com/ddcrpf/ai-visibility until it is renamed.
+ * Do not invent a domain; none is registered.
  */
-export const PROJECT_NAME = "AI Visibility"
-export const PROJECT_SLUG = "ai-visibility"
-export const PROJECT_BIN = "ai-visibility"
+export const PROJECT_NAME = "AnswerLedger"
+export const PROJECT_SLUG = "answerledger"
+export const PROJECT_BIN = "answerledger"
+export const PROJECT_TAGLINE = "The auditable record of which brands AI answers recommend."
+export const PROJECT_POSITIONING =
+  "The open standard for whether AI recommends a brand, not just mentions it, measured city by city, with a judge validated against human labels."

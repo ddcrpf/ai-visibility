@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import readline from "node:readline/promises"
 import { stdin as input, stdout as output } from "node:process"
 
-import { PROJECT_NAME } from "../src/project"
+import { PROJECT_BIN, PROJECT_NAME, PROJECT_POSITIONING, PROJECT_TAGLINE } from "../src/project"
 import { estimateStudy, executeStudy, formatEstimate, type StudyConfig } from "../src/server/measurement/quickstart/run"
 import { memoryStore, postgresStore } from "../src/server/measurement/quickstart/store"
 
@@ -28,8 +28,25 @@ async function confirm(estimate: string): Promise<boolean> {
   return answer === "y" || answer === "yes"
 }
 
+function printHelp(): void {
+  output.write(`${PROJECT_NAME} — ${PROJECT_TAGLINE}\n${PROJECT_POSITIONING}\n\n`)
+  output.write(`Usage: ${PROJECT_BIN} [options]\n`)
+  output.write(`       npm run quickstart -- [options]\n\n`)
+  output.write(`  --dry-run           Plan and label locally. No provider calls.\n`)
+  output.write(`  --yes               Confirm a paid run after the estimate is printed.\n`)
+  output.write(`  --spend-cap USD     Hard cap. Also SPEND_CAP_USD. Required for a paid run.\n`)
+  output.write(`  --config PATH       Study JSON. Default examples/sunscreens-india.json.\n`)
+  output.write(`  --collector ID      One collector instead of the study list.\n`)
+  output.write(`  --no-judge          Skip labelling.\n`)
+  output.write(`  --help              Show this help.\n`)
+}
+
 async function main(): Promise<number> {
   const argv = process.argv.slice(2)
+  if (has(argv, "--help") || has(argv, "-h")) {
+    printHelp()
+    return 0
+  }
   const dryRun = has(argv, "--dry-run") || process.env.QUICKSTART_DRY_RUN === "true"
   const yes = has(argv, "--yes") || process.env.QUICKSTART_CONFIRM === "yes"
   const configPath = flag(argv, "--config") || process.env.QUICKSTART_CONFIG || "examples/sunscreens-india.json"
@@ -41,7 +58,7 @@ async function main(): Promise<number> {
   const collector = flag(argv, "--collector")
   if (collector) config.collectors = [collector]
 
-  output.write(`${PROJECT_NAME} quickstart — ${config.name}\n`)
+  output.write(`${PROJECT_NAME} — ${PROJECT_TAGLINE}\nStudy: ${config.name}\n`)
   const estimate = formatEstimate(estimateStudy(config, process.env, capUsd), dryRun)
   let confirmed = dryRun || yes
   if (!dryRun && !yes) confirmed = await confirm(estimate)

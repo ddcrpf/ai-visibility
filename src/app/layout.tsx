@@ -1,13 +1,14 @@
 import type { Metadata } from "next"
 
+import { PROJECT_NAME, PROJECT_TAGLINE } from "@/project"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 
 import "./globals.css"
 
 export const metadata: Metadata = {
-  title: "AI Visibility",
-  description: "AI visibility intelligence for modern marketing teams.",
+  title: PROJECT_NAME,
+  description: PROJECT_TAGLINE,
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

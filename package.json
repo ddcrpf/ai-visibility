@@ -1,10 +1,10 @@
 {
-  "name": "ai-visibility",
+  "name": "answerledger",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "bin": {
-    "ai-visibility": "./scripts/quickstart.ts"
+    "answerledger": "./scripts/quickstart.ts"
   },
   "scripts": {
     "dev": "next dev",

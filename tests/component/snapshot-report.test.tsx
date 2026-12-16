@@ -102,7 +102,7 @@ describe("snapshot-backed report rendering", () => {
     expect(screen.queryByText("0")).not.toBeInTheDocument()
   })
 
-  it("renders the whole Velora overview from a snapshot report", () => {
+  it("renders the whole example study from a snapshot report", () => {
     render(<VeloraOverview report={report} />)
 
     expect(screen.getByText("API-backed estimate")).toBeVisible()

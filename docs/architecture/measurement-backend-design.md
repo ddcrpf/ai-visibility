@@ -1,4 +1,4 @@
-# AI Visibility Measurement Backend Design
+# AnswerLedger measurement backend design
 
 **Status:** Development architecture proposal, 2026-10-20  
 **Scope:** The measurement backend and its connection to the existing dashboard. This project is still in development: schema replacement and destructive local migrations are acceptable when they improve the design, after checking for valuable data.  

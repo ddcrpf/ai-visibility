@@ -11,8 +11,9 @@ import { getSessionIdentity } from "@/server/auth/session"
 import { formatInrFromPaise, planById } from "@/server/billing/plans"
 import { billingMode } from "@/server/billing/paddle"
 import { readSubscriptionForOrg } from "@/server/billing/subscriptions"
+import { PROJECT_NAME } from "@/project"
 
-export const metadata: Metadata = { title: "Pay — AI Visibility" }
+export const metadata: Metadata = { title: `Pay — ${PROJECT_NAME}` }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

@@ -1,8 +1,8 @@
-# AI Visibility
+# AnswerLedger
 
-The display name is `PROJECT_NAME` in [`src/project.ts`](src/project.ts). Change it there when the project is renamed.
+The auditable record of which brands AI answers recommend.
 
-Open-source measurement of whether an AI assistant **recommends** a brand, not only whether it mentions one. Runs are city by city. A judge applies a written codebook, and that judge can be checked against human labels. Every paid run prints a cost estimate and stops at a spend cap.
+The open standard for whether AI **recommends** a brand, not just mentions it, measured city by city, with a judge validated against human labels. Every paid run prints a cost estimate and stops at a spend cap. The display name and tagline live in [`src/project.ts`](src/project.ts). The GitHub repository is still [github.com/ddcrpf/ai-visibility](https://github.com/ddcrpf/ai-visibility).
 
 A mention is not a recommendation. "The market includes Northstar" is a name. "For oily skin, get Northstar" is a recommendation. "Northstar if you also want a tint" does not fit a buyer who never asked for a tint. Paid placements are not counted as recommended. The rules are in [`docs/codebook.md`](docs/codebook.md).
 
@@ -14,16 +14,15 @@ Docker, and nothing else, for a dry run. No Supabase account. No API key. No spe
 docker compose up
 ```
 
-Postgres comes up locally. The `measure` service runs the sunscreen demo in India (Mumbai and Delhi, fictional brands) and exits. The log shows the worst-case cost, then `Dry run: no API calls`, then a label per city.
+Postgres comes up locally. The `answerledger` service runs the sunscreen demo in India (Mumbai and Delhi, fictional brands) and exits. The log shows the worst-case cost, then `Dry run: no API calls`, then a label per city.
 
-![Dry run of the sunscreen demo](demo/quickstart.gif)
+![Dry run of the sunscreen demo](docs/assets/quickstart.gif)
 
 The same command on the host, after `npm ci`:
 
 ```bash
 npm run quickstart -- --dry-run
-# or
-npx tsx scripts/quickstart.ts --dry-run
+npx tsx scripts/quickstart.ts --help
 ```
 
 ### A paid run
@@ -119,19 +118,17 @@ flowchart LR
 
 ## Demo recording
 
-[`demo/quickstart.tape`](demo/quickstart.tape) is a [vhs](https://github.com/charmbracelet/vhs) tape of the dry run. [`demo/quickstart.cast`](demo/quickstart.cast) is an asciinema cast of the same command when it has been generated. Neither recording uses an API key.
+[`demo/quickstart.tape`](demo/quickstart.tape) is a [vhs](https://github.com/charmbracelet/vhs) tape of the dry run. [`demo/quickstart.cast`](demo/quickstart.cast) is an asciinema cast of `npm run quickstart -- --dry-run`, rendered with agg to [`docs/assets/quickstart.gif`](docs/assets/quickstart.gif). Neither recording uses an API key.
 
 ```bash
 vhs demo/quickstart.tape
 ```
 
-A generated GIF, when the tools to render one are available, is `demo/quickstart.gif`.
-
 ## How this compares
 
 Public descriptions only, checked against the project sites and READMEs in December 2026. "Unknown" means the public page we read does not say. This table is the place those product names belong.
 
-| | AI Visibility (this repo) | [Elmo](https://github.com/elmohq/elmo) | [NiubiGEO](https://github.com/Albert-Weasker/niubigeo) | [Marmalade](https://github.com/AlexjComeau/marmalade) | [Profound](https://www.tryprofound.com/) |
+| | AnswerLedger (this repo) | [Elmo](https://github.com/elmohq/elmo) | [NiubiGEO](https://github.com/Albert-Weasker/niubigeo) | [Marmalade](https://github.com/AlexjComeau/marmalade) | [Profound](https://www.tryprofound.com/) |
 |---|---|---|---|---|---|
 | What the headline counts | Recommended, and only when the condition fits and it is not paid. Named, top pick, warning and paid are separate | Visibility is the share of runs that mention the brand, confirmed by a judge model. Sentiment and position are separate. Whether "mention" is split from "fits the buyer's condition" is not the codebook used here | Public README: mentions, competitors, citations, original answers. Our reading of the public project: the answering model labels mention vs recommendation; no human-label validation is described | Visibility is the share of answers that name you. A grader called Jev also marks which brand is recommended. Human-label agreement is not described | Visibility is the share of responses that mention the brand, among responses that mention any brand. Sentiment is separate. A published human codebook is not described |
 | City | First-class. Vendor city where the API allows it. ChatGPT is country-only; the city is named in the prompt | Countries (the public README says 55). City-level runs are not described | Not described in the public README. Our reading: no location handling | Not described in the public README we read | Regions (the site says 150+). City-level methodology is not stated on the pages we read |

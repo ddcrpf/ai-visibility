@@ -12,8 +12,9 @@ import { planById, type PlanId } from "@/server/billing/plans"
 import { billingMode } from "@/server/billing/paddle"
 import { latestSubscription, openSubscription } from "@/server/billing/subscriptions"
 import { cancelledPlanCopy } from "@/server/billing/cancelled-plan-copy"
+import { PROJECT_NAME } from "@/project"
 
-export const metadata: Metadata = { title: "Checkout — AI Visibility" }
+export const metadata: Metadata = { title: `Checkout — ${PROJECT_NAME}` }
 
 type BillingPageProps = { searchParams: Promise<{ plan?: string; error?: string; paid?: string }> }
 

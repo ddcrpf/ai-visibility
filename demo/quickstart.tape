@@ -1,6 +1,6 @@
 # vhs tape. Records a dry run. No API key, no paid call.
 # Install vhs (https://github.com/charmbracelet/vhs) and run: vhs demo/quickstart.tape
-Output demo/quickstart.gif
+Output docs/assets/quickstart.gif
 Set Shell "bash"
 Set FontSize 14
 Set Width 1100

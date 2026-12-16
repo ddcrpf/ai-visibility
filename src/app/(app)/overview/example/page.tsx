@@ -8,18 +8,18 @@ import { parseReportFilters, scopedFilters } from "@/features/reporting/search-p
 import { devAuthSecret } from "@/server/auth/dev-session"
 import { requireViewer } from "@/server/auth/session"
 
-type VeloraOverviewPageProps = {
+type ExampleStudyPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
-export default async function VeloraOverviewPage({ searchParams }: VeloraOverviewPageProps) {
+export default async function ExampleStudyPage({ searchParams }: ExampleStudyPageProps) {
   const filters = parseReportFilters(toUrlSearchParams(await searchParams))
   await connection()
-  const identity = await requireViewer("/overview/velora")
+  const identity = await requireViewer("/overview/example")
   const report = await getVisibilityReport(filters, identity)
   if (!report) return <ReportEmptyState signedIn={identity !== null} devSignInAvailable={devAuthSecret() !== null} />
 
-  return <VeloraOverview filters={<ReportFilterBar basePath="/overview/velora" lockScope={report.scopeLocked} value={scopedFilters(filters, report)} />} report={report} />
+  return <VeloraOverview filters={<ReportFilterBar basePath="/overview/example" lockScope={report.scopeLocked} value={scopedFilters(filters, report)} />} report={report} />
 }
 
 function toUrlSearchParams(values: Record<string, string | string[] | undefined>) {

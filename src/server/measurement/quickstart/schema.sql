@@ -1,0 +1,24 @@
+-- Local quickstart store. Not the application schema in supabase/migrations.
+create table if not exists quickstart_runs (
+  id text primary key,
+  name text not null,
+  status text not null,
+  dry_run boolean not null,
+  estimate_usd numeric not null,
+  spent_usd numeric not null,
+  spend_cap_usd numeric,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists quickstart_results (
+  id bigserial primary key,
+  run_id text not null references quickstart_runs (id),
+  collector_id text not null,
+  location_support text not null,
+  city text,
+  question text not null,
+  answer_text text,
+  cost_usd numeric,
+  labels jsonb,
+  error text
+);

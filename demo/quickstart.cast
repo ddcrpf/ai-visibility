@@ -1,0 +1,11 @@
+{"version":2,"width":110,"height":18,"timestamp":1765867200,"title":"AI Visibility dry run","env":{"SHELL":"/bin/bash","TERM":"xterm-256color"}}
+[0.2,"o","$ npm run quickstart -- --dry-run\r\n"]
+[0.8,"o","AI Visibility quickstart — Sunscreens in India\r\n"]
+[0.9,"o","Worst case $0.3720 before any call. Dry run: no API calls.\r\n"]
+[1.0,"o","  openai-web-search (city): 2 x $0.1380 = $0.2760. Token and search ceiling for model gpt-6.1-sol. Confirm the provider price page.\r\n"]
+[1.1,"o","  judge: 2 x $0.0480 = $0.0960.\r\n"]
+[1.2,"o","  spend cap: not set.\r\n"]
+[1.4,"o","Status: completed. Spent $0.0000. 2 result(s).\r\n"]
+[1.5,"o","  openai-web-search mumbai — northstar:yes/fits harbor:yes/fits lumen:yes/extra-condition\r\n"]
+[1.6,"o","  openai-web-search delhi — northstar:yes/fits harbor:yes/fits lumen:yes/extra-condition\r\n"]
+[1.8,"o","$ "]

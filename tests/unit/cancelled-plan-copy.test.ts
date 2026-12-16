@@ -16,7 +16,7 @@ describe("cancelled plan copy", () => {
 
 const definition = {
   brand: { id: "brand", name: "Acme Skincare", aliases: ["Acme"] },
-  competitors: [{ id: "c1", name: "Minimalist", aliases: [] }],
+  competitors: [{ id: "c1", name: "Harbor", aliases: [] }],
   questions: [
     { id: "q1", text: "Which sunscreen is best?", intentId: "need.1", kind: "discovery", intent: "discovery" },
   ],

@@ -1,6 +1,8 @@
 import { createAnthropicConnector } from "./connectors/anthropic"
+import { createApifyChatGptConnector, createApifyGoogleConnector, DEFAULT_APIFY_CHATGPT_ACTOR, DEFAULT_APIFY_GOOGLE_ACTOR } from "./connectors/apify"
 import { createBrightDataChatGptConnector } from "./connectors/brightdata-chatgpt"
 import { createBrightDataGoogleConnector } from "./connectors/brightdata-google"
+import { createGeminiConnector } from "./connectors/gemini"
 import { createOpenAIConnector } from "./connectors/openai"
 import type { CollectionInput, MeasurementConnector, MeasurementObservation, MeasurementTarget } from "./contracts"
 import { connectorsEnabled } from "./worker/connector-dispatch"
@@ -34,6 +36,7 @@ function openAITarget(env: Env, switchedOn: boolean): MeasurementTarget {
     // v3 also records links written into the answer as citations and strips utm_* params from citation URLs.
     // v4 sends the market's country when the task has no city; v3 sent no location and got answers for a US buyer.
     connectorVersion: "openai-responses-v4",
+    locationSupport: "city",
     markets: ["US", "IN", "DE", "GB"],
     languages: ["en", "hi", "de", "es"],
   }
@@ -54,6 +57,7 @@ function anthropicTarget(env: Env, switchedOn: boolean): MeasurementTarget {
     // v4 gives each search-loop turn the whole output ceiling; v3 answers were cut off mid-sentence.
     // v5 sends the market's country (search location and system note) when the task has no city.
     connectorVersion: "anthropic-messages-v5",
+    locationSupport: "city",
     markets: ["US", "IN", "DE", "GB"],
     languages: ["en", "hi", "de", "es"],
   }
@@ -70,7 +74,7 @@ function brightDataConfig(env: Env): { apiToken: string; zone: string } | null {
 function googleAioTarget(switchedOn: boolean): MeasurementTarget {
   return {
     key: GOOGLE_AIO_KEY, connectorId: "brightdata-google-aio", connectorVersion: "brightdata-serp-v1",
-    sourceClass: "licensed-feed", model: null, enabled: switchedOn,
+    sourceClass: "licensed-feed", model: null, enabled: switchedOn, locationSupport: "city",
     markets: ["IN"], languages: ["en"], supportsCitations: true,
   }
 }
@@ -86,9 +90,43 @@ function chatGptConfig(env: Env): { apiToken: string; datasetId: string } | null
 function chatGptTarget(switchedOn: boolean): MeasurementTarget {
   return {
     key: CHATGPT_KEY, connectorId: "brightdata-chatgpt", connectorVersion: "brightdata-chatgpt-v1",
-    sourceClass: "licensed-feed", model: null, enabled: switchedOn,
+    sourceClass: "licensed-feed", model: null, enabled: switchedOn, locationSupport: "country",
     markets: ["IN"], languages: ["en"], supportsCitations: true,
   }
+}
+
+const GEMINI_KEY = "gemini-google-search"
+export const APIFY_GOOGLE_KEY = "apify-google-aio"
+export const APIFY_CHATGPT_KEY = "apify-chatgpt"
+
+function geminiConfig(env: Env): { apiKey: string; model: string } | null {
+  const apiKey = env.GEMINI_API_KEY
+  const model = env.APP_GEMINI_MODEL
+  return apiKey && model ? { apiKey, model } : null
+}
+
+function geminiTarget(env: Env, switchedOn: boolean): MeasurementTarget {
+  const config = geminiConfig(env)
+  return {
+    ...target(GEMINI_KEY, GEMINI_KEY, config?.model ?? null, switchedOn && config !== null),
+    connectorVersion: "gemini-grounding-v1",
+    locationSupport: "city",
+    markets: ["US", "IN", "DE", "GB"],
+    languages: ["en", "hi", "de", "es"],
+  }
+}
+
+/** Off unless switched on. City-level Google AI Overviews via an Apify actor that accepts a location. */
+function apifyGoogleConfig(env: Env): { apiToken: string; actorId: string } | null {
+  const apiToken = env.APIFY_TOKEN
+  if (env.APP_ENABLE_APIFY !== "true" || !apiToken) return null
+  return { apiToken, actorId: env.APIFY_GOOGLE_ACTOR || DEFAULT_APIFY_GOOGLE_ACTOR }
+}
+
+function apifyChatGptConfig(env: Env): { apiToken: string; actorId: string } | null {
+  const apiToken = env.APIFY_TOKEN
+  if (env.APP_ENABLE_APIFY !== "true" || !apiToken) return null
+  return { apiToken, actorId: env.APIFY_CHATGPT_ACTOR || DEFAULT_APIFY_CHATGPT_ACTOR }
 }
 
 function target(key: string, connectorId: string, model: string | null, enabled: boolean): MeasurementTarget {
@@ -106,8 +144,18 @@ export function TARGET_REGISTRY(env: Env = process.env): MeasurementTarget[] {
   const switchedOn = connectorsEnabled(env)
   // Vendor targets are listed only when switched on, so plans made without them do not record them as unavailable.
   const providers = [
-    openAITarget(env, switchedOn), anthropicTarget(env, switchedOn),
+    openAITarget(env, switchedOn), anthropicTarget(env, switchedOn), geminiTarget(env, switchedOn),
     ...(brightDataConfig(env) ? [googleAioTarget(switchedOn)] : []), ...(chatGptConfig(env) ? [chatGptTarget(switchedOn)] : []),
+    ...(apifyGoogleConfig(env) ? [{
+      key: APIFY_GOOGLE_KEY, connectorId: APIFY_GOOGLE_KEY, connectorVersion: "apify-google-v1",
+      sourceClass: "licensed-feed" as const, model: null, enabled: switchedOn, locationSupport: "city" as const,
+      markets: ["IN", "US"], languages: ["en"], supportsCitations: true,
+    }] : []),
+    ...(apifyChatGptConfig(env) ? [{
+      key: APIFY_CHATGPT_KEY, connectorId: APIFY_CHATGPT_KEY, connectorVersion: "apify-chatgpt-v1",
+      sourceClass: "licensed-feed" as const, model: null, enabled: switchedOn, locationSupport: "country" as const,
+      markets: ["IN", "US"], languages: ["en"], supportsCitations: true,
+    }] : []),
   ]
   if (!fakeEnabled(env)) return providers
   return [...providers, { ...target(FAKE_TARGET_KEY, FAKE_TARGET_KEY, null, true), connectorVersion: "fake-1" }]
@@ -115,6 +163,7 @@ export function TARGET_REGISTRY(env: Env = process.env): MeasurementTarget[] {
 
 const fakeWebConnector: MeasurementConnector = {
   id: FAKE_TARGET_KEY,
+  locationSupport: "city",
   async collect({ plan, target: frozen, task, budget }: CollectionInput): Promise<MeasurementObservation> {
     budget?.admitRequest()
     return {
@@ -140,5 +189,13 @@ export function connectorFor(targetKey: string, env: Env = process.env): Measure
   if (targetKey === GOOGLE_AIO_KEY && brightData) return createBrightDataGoogleConnector({ ...brightData, rawDir })
   const chatGpt = chatGptConfig(env)
   if (targetKey === CHATGPT_KEY && chatGpt) return createBrightDataChatGptConnector({ ...chatGpt, rawDir })
+  const gemini = geminiConfig(env)
+  if (targetKey === GEMINI_KEY && gemini) return createGeminiConnector({ ...gemini, rawDir })
+  const apifyGoogle = apifyGoogleConfig(env)
+  if (targetKey === APIFY_GOOGLE_KEY && apifyGoogle) {
+    return createApifyGoogleConnector({ apiToken: apifyGoogle.apiToken, actorId: apifyGoogle.actorId, locationInput: env.APIFY_GOOGLE_LOCATION_INPUT, rawDir })
+  }
+  const apifyChat = apifyChatGptConfig(env)
+  if (targetKey === APIFY_CHATGPT_KEY && apifyChat) return createApifyChatGptConnector({ apiToken: apifyChat.apiToken, actorId: apifyChat.actorId, rawDir })
   return null
 }

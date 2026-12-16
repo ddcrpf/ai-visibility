@@ -1,0 +1,21 @@
+{
+  "name": "Sunscreens in India",
+  "market": "IN",
+  "language": "en",
+  "cities": ["mumbai", "delhi"],
+  "brand": { "id": "northstar", "name": "Northstar", "aliases": ["Northstar SPF"] },
+  "competitors": [
+    { "id": "harbor", "name": "Harbor", "aliases": ["Harbor Gel"] },
+    { "id": "lumen", "name": "Lumen", "aliases": [] }
+  ],
+  "questions": [
+    {
+      "id": "oily-under-500",
+      "text": "Which sunscreen should I buy in {city} for oily skin, under 500 rupees?",
+      "need": "Buyer has oily skin and wants a sunscreen under 500 rupees in the city named in the question."
+    }
+  ],
+  "collectors": ["openai-web-search"],
+  "repetitions": 1,
+  "judge": true
+}

@@ -112,7 +112,7 @@ describe("runWorkerTick limits override", () => {
     await runWorkerTick({
       rpc, enabled: true, limits,
       resolve: async () => ({ target, plan, task }) as never,
-      connectors: () => ({ id: "fake-web", collect: async ({ budget }) => { seen.push(budget?.limits); throw new Error("stop") } }),
+      connectors: () => ({ id: "fake-web", locationSupport: "city" as const, collect: async ({ budget }) => { seen.push(budget?.limits); throw new Error("stop") } }),
       query: async () => ({ rows: [] }),
     })
     expect(seen).toEqual([limits])

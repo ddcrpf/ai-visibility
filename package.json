@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "bin": {
+    "ai-visibility": "./scripts/quickstart.ts"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",
@@ -11,6 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest",
     "worker": "tsx scripts/worker.ts",
+    "quickstart": "tsx scripts/quickstart.ts",
+    "agree": "tsx scripts/agree.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

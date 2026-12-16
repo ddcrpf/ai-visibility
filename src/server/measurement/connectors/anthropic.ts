@@ -76,6 +76,7 @@ export function createAnthropicConnector(config: AnthropicConfig): MeasurementCo
 
   return {
     id: "anthropic-web-search",
+    locationSupport: "city",
     async collect({ plan, target, task, budget }: CollectionInput): Promise<MeasurementObservation> {
       if (!budget) throw new ConnectorFailure("policy-denied")
       budget.admitRequest()

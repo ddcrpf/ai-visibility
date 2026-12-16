@@ -1,6 +1,13 @@
 export type SourceClass = "provider-api" | "licensed-feed"
 
 /**
+ * Finest place a collector can send as a vendor location parameter.
+ * A city named in the question is a separate fact: a country-only collector can still
+ * be run once per city, with the city written into the prompt, and the result keeps that city.
+ */
+export type LocationSupport = "none" | "country" | "city"
+
+/**
  * Stored as the answer when the surface showed no AI answer for the search (Google showed no AI Overview). It counts
  * as collected for coverage and is reported as "how often an answer appeared"; it is never scored as an answer.
  */
@@ -16,6 +23,8 @@ export interface MeasurementTarget {
   markets: readonly string[]
   languages: readonly string[]
   supportsCitations: boolean
+  /** Vendor location parameter. Omitted on older targets; collectors declare it themselves. */
+  locationSupport?: LocationSupport
 }
 
 export type FrozenTarget = Omit<MeasurementTarget, "markets" | "languages"> & {
@@ -105,6 +114,7 @@ export interface CollectionInput {
 
 export interface MeasurementConnector {
   id: string
+  locationSupport: LocationSupport
   collect(input: CollectionInput): Promise<unknown>
 }
 

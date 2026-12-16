@@ -1,0 +1,21 @@
+name: Bug
+description: Something in the measurement stack is wrong
+title: "Bug: "
+labels: []
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What you expected
+  - type: textarea
+    attributes:
+      label: How to reproduce
+      description: Commands, config (with secrets removed), and whether it was a dry run.
+  - type: input
+    attributes:
+      label: Collector
+      description: openai-web-search, anthropic-web-search, gemini-google-search, apify-google-aio, or other

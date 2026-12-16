@@ -32,7 +32,9 @@ export async function labelRunAnswers(
   pool: Pool, run: { runId: string; organizationId: string }, definition: StudyDefinition, judge: JudgeConfig | AnswerJudge,
 ): Promise<{ labelled: number; failed: number }> {
   const entities = [definition.brand, ...definition.competitors]
-  const label: AnswerJudge = typeof judge === "function" ? judge : (question, answer, need) => judgeAnswer(judge, question, answer, entities, need)
+  const label: AnswerJudge = typeof judge === "function"
+    ? judge
+    : async (question, answer, need) => (await judgeAnswer(judge, question, answer, entities, need)).labels
   const discovery = new Map(definition.questions.filter((question) => question.kind === "discovery").map((question) => [question.id, question.constraints]))
   const { rows } = await pool.query(UNLABELLED, [run.runId, run.organizationId, LABELS_VERSION])
   const queue = rows.filter((row) => discovery.has(String(row.question_id)) && typeof row.answer === "string" && row.answer !== NO_ANSWER_SHOWN)

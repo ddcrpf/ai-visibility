@@ -1,4 +1,4 @@
-import { cityById } from "../cities"
+import { canonicalPlace, cityById } from "../cities"
 import { ConnectorFailure } from "../connector-error"
 import { NO_ANSWER_SHOWN, type CollectionInput, type MeasurementConnector, type MeasurementObservation, type MeasurementTask } from "../contracts"
 import { postJson } from "./http"
@@ -16,13 +16,6 @@ interface BrightDataGoogleConfig {
   fetchImpl?: typeof fetch
   timeoutMs?: number
   rawDir?: string
-}
-
-/** Google's canonical place name ("Chennai,Tamil Nadu,India"; "Delhi,India"), which the search takes as `uule`. */
-function canonicalPlace(cityId: string): string {
-  const city = cityById(cityId)
-  if (!city) throw new Error(`Unknown city: ${cityId}`)
-  return city.name === city.region ? `${city.name},India` : `${city.name},${city.region},India`
 }
 
 /**
@@ -112,6 +105,7 @@ export function createBrightDataGoogleConnector(config: BrightDataGoogleConfig):
   const fetchImpl = config.fetchImpl ?? fetch
   return {
     id: "brightdata-google-aio",
+    locationSupport: "city",
     async collect({ plan, target, task, budget }: CollectionInput): Promise<MeasurementObservation> {
       if (!budget) throw new ConnectorFailure("policy-denied")
       budget.admitRequest()

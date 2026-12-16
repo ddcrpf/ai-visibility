@@ -14,10 +14,10 @@ export const HAND_LABEL_COLUMNS = [
   "human_recommended", "human_condition", "human_named", "human_top_pick", "human_warning", "notes",
 ] as const
 
-const quote = (value: string) => `"${value.replaceAll('"', '""')}"`
+export const quoteCsv = (value: string) => `"${value.replaceAll('"', '""')}"`
 
 export function toCsv(rows: readonly HandLabelRow[]): string {
-  const lines = rows.map((row) => [row.rowId, row.surface, row.city, row.question, row.need, row.brand, row.answer, "", "", "", "", "", ""].map(quote).join(","))
+  const lines = rows.map((row) => [row.rowId, row.surface, row.city, row.question, row.need, row.brand, row.answer, "", "", "", "", "", ""].map(quoteCsv).join(","))
   return [HAND_LABEL_COLUMNS.join(","), ...lines].join("\r\n") + "\r\n"
 }
 

@@ -14,18 +14,18 @@ import type { VisibilityReport } from "@/features/reporting/types"
 
 const chartConfig = {
   sampleBrand: { label: "Sample Brand", color: "var(--chart-1)" },
-  profound: { label: "Competitor A", color: "var(--chart-2)" },
+  competitorA: { label: "Competitor A", color: "var(--chart-2)" },
   competitorB: { label: "Competitor B", color: "var(--chart-3)" },
-  peecAi: { label: "Competitor C", color: "var(--chart-4)" },
+  competitorC: { label: "Competitor C", color: "var(--chart-4)" },
 } satisfies ChartConfig
 
 export function CoverageChart({ report }: { report: VisibilityReport }) {
   const data = report.trend.map((point) => ({
     date: point.date,
     sampleBrand: point.series["Sample Brand"],
-    profound: point.series["Competitor A"],
+    competitorA: point.series["Competitor A"],
     competitorB: point.series["Competitor B"],
-    peecAi: point.series["Competitor C"],
+    competitorC: point.series["Competitor C"],
   }))
   const latest = report.trend.at(-1)?.series ?? {}
   const summary = Object.entries(latest)
@@ -53,9 +53,9 @@ export function CoverageChart({ report }: { report: VisibilityReport }) {
               <ChartTooltip content={<ChartTooltipContent />} />
               <Legend content={<ChartLegendContent className="flex-wrap" />} />
               <Line dataKey="sampleBrand" dot={{ r: 3 }} isAnimationActive={false} stroke="var(--color-sampleBrand)" strokeWidth={3} type="monotone" />
-              <Line dataKey="profound" dot={false} isAnimationActive={false} stroke="var(--color-profound)" strokeWidth={2} type="monotone" />
+              <Line dataKey="competitorA" dot={false} isAnimationActive={false} stroke="var(--color-competitorA)" strokeWidth={2} type="monotone" />
               <Line dataKey="competitorB" dot={false} isAnimationActive={false} stroke="var(--color-competitorB)" strokeWidth={2} type="monotone" />
-              <Line dataKey="peecAi" dot={false} isAnimationActive={false} stroke="var(--color-peecAi)" strokeWidth={2} type="monotone" />
+              <Line dataKey="competitorC" dot={false} isAnimationActive={false} stroke="var(--color-competitorC)" strokeWidth={2} type="monotone" />
             </LineChart>
           </ChartContainer>
         </div>

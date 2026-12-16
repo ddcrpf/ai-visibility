@@ -1,0 +1,20 @@
+name: Feature
+description: A collector, judge check, or measurement change
+title: "Feature: "
+body:
+  - type: textarea
+    attributes:
+      label: What should change
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Acceptance criteria
+  - type: dropdown
+    attributes:
+      label: Location support
+      options:
+        - not applicable
+        - none
+        - country
+        - city

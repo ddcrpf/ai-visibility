@@ -20,7 +20,7 @@ const limits = { version: "connector-limits-v1" as const, maxRequests: 1, maxSea
 const input = (): CollectionInput => ({ plan, target, task, budget: createRequestBudget(limits) })
 
 const record = {
-  answer_text: "plain", answer_text_markdown: "Try **Acme** or Minimalist.", web_search_triggered: true, model: null, ads: null,
+  answer_text: "plain", answer_text_markdown: "Try **Acme** or Harbor.", web_search_triggered: true, model: null, ads: null,
   citations: [
     { url: "https://example.com/a?utm_source=chatgpt.com", title: "A", cited: true },
     { url: "https://example.com/b", title: "B", cited: false },
@@ -47,7 +47,7 @@ describe("Bright Data ChatGPT connector", () => {
     expect(JSON.parse(init?.body as string)).toEqual([{ url: "https://chatgpt.com/", prompt: task.questionText, country: "IN", web_search: false }])
     expect(sleep).toHaveBeenCalledTimes(1)
     expect(observation).toMatchObject({
-      answerText: "Try **Acme** or Minimalist.", model: null, returnedModel: null, providerRequestId: "sd_1", adsShown: false,
+      answerText: "Try **Acme** or Harbor.", model: null, returnedModel: null, providerRequestId: "sd_1", adsShown: false,
       citations: [{ url: "https://example.com/a", title: "A", kind: "search" }],
       usage: { inputTokens: 0, outputTokens: 0, searchCalls: 1 },
     })

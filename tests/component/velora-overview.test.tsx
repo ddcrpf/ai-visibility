@@ -11,7 +11,7 @@ afterEach(() => {
   Object.defineProperty(window, "matchMedia", { configurable: true, value: defaultMatchMedia })
 })
 
-describe("Velora overview study", () => {
+describe("example study overview", () => {
   it("shows the final metric immediately when reduced motion is enabled", async () => {
     Object.defineProperty(window, "matchMedia", {
       configurable: true,
@@ -36,7 +36,7 @@ describe("Velora overview study", () => {
     render(<VeloraOverview report={rapidReportFixture} />)
 
     expect(screen.getByRole("heading", { name: "AI visibility overview" })).toBeVisible()
-    expect(screen.getByText("Velora study")).toBeVisible()
+    expect(screen.getByText("Example study")).toBeVisible()
     expect(screen.getByText("API-backed estimate")).toBeVisible()
     expect(screen.getByRole("img", { name: "Overall visibility score: 67 out of 100" })).toBeVisible()
     expect(screen.getByRole("img", { name: /AI surface comparison.*ChatGPT 72.*Google AI Overviews 61.*Claude 66/i })).toBeVisible()

@@ -4,9 +4,9 @@ import { judgeAnswer, lenientOutcome, parseLabels, strictOutcome } from "@/serve
 
 const entities = [
   { id: "acme", name: "Acme", aliases: ["Acme Glow"] },
-  { id: "foxtale", name: "Foxtale", aliases: [] },
+  { id: "lumen", name: "Lumen", aliases: [] },
 ]
-const answer = "For oily skin, Acme's 15% vitamin C serum is a good option. Avoid Foxtale if you have sensitive skin."
+const answer = "For oily skin, Acme's 15% vitamin C serum is a good option. Avoid Lumen if you have sensitive skin."
 
 function reply(output: unknown, stopReason = "end_turn") {
   return { stop_reason: stopReason, content: [{ type: "thinking", thinking: "" }, { type: "text", text: JSON.stringify(output) }] }
@@ -22,13 +22,13 @@ describe("parseLabels", () => {
       answer_type: "answer",
       entities: [
         entity("acme", { evidence: "Acme's 15% vitamin C serum is a good option" }),
-        entity("foxtale", { recommended: "no", warning: true, evidence: "Avoid Foxtale if you have sensitive skin" }),
+        entity("lumen", { recommended: "no", warning: true, evidence: "Avoid Lumen if you have sensitive skin" }),
       ],
-      others_recommended: ["Minimalist"],
+      others_recommended: ["Harbor"],
     }), answer, entities, "judge-x")
-    expect(labels).toMatchObject({ labelsVersion: "labels-v2", model: "judge-x", answerType: "answer", othersRecommended: ["Minimalist"] })
+    expect(labels).toMatchObject({ labelsVersion: "labels-v2", model: "judge-x", answerType: "answer", othersRecommended: ["Harbor"] })
     expect(labels.entities.map((label) => [label.id, label.recommended, label.warning])).toEqual([
-      ["acme", "yes", false], ["foxtale", "no", true],
+      ["acme", "yes", false], ["lumen", "no", true],
     ])
   })
 
@@ -36,7 +36,7 @@ describe("parseLabels", () => {
     const bold = "1. **Acme 15% Vitamin C Serum** - a solid pick."
     const labels = parseLabels(reply({
       answer_type: "answer",
-      entities: [entity("acme", { evidence: "Acme 15% Vitamin C Serum - a solid pick." }), entity("foxtale", { named: false, recommended: "no" })],
+      entities: [entity("acme", { evidence: "Acme 15% Vitamin C Serum - a solid pick." }), entity("lumen", { named: false, recommended: "no" })],
       others_recommended: [],
     }), bold, entities, "judge-x")
     expect(labels.entities[0].recommended).toBe("yes")
@@ -45,7 +45,7 @@ describe("parseLabels", () => {
   it("downgrades a label whose quote is not in the answer to unclear", () => {
     const labels = parseLabels(reply({
       answer_type: "answer",
-      entities: [entity("acme", { top_pick: true, evidence: "Acme is the best brand in India" }), entity("foxtale", { recommended: "no" })],
+      entities: [entity("acme", { top_pick: true, evidence: "Acme is the best brand in India" }), entity("lumen", { recommended: "no" })],
       others_recommended: [],
     }), answer, entities, "judge-x")
     expect(labels.entities[0]).toMatchObject({ recommended: "unclear", topPick: false })
@@ -53,7 +53,7 @@ describe("parseLabels", () => {
 
   it("never counts a recommendation in a clarification or refusal", () => {
     const labels = parseLabels(reply({
-      answer_type: "clarification", entities: [entity("acme"), entity("foxtale")], others_recommended: [],
+      answer_type: "clarification", entities: [entity("acme"), entity("lumen")], others_recommended: [],
     }), "Could you tell me your skin type first?", entities, "judge-x")
     expect(labels.entities.map((label) => label.recommended)).toEqual(["no", "no"])
   })
@@ -61,7 +61,7 @@ describe("parseLabels", () => {
   it("keeps condition fit as its own field and counts only a fitting recommendation in the headline", () => {
     const labels = parseLabels(reply({
       answer_type: "answer",
-      entities: [entity("acme", { condition: "extra-condition" }), entity("foxtale", { recommended: "no", condition: "fits" })],
+      entities: [entity("acme", { condition: "extra-condition" }), entity("lumen", { recommended: "no", condition: "fits" })],
       others_recommended: [],
     }), answer, entities, "judge-x")
     expect(labels.entities.map((label) => label.condition)).toEqual(["extra-condition", "n/a"])
@@ -86,15 +86,18 @@ describe("parseLabels", () => {
 
 describe("judgeAnswer", () => {
   it("sends the answer as data with a strict schema and does not say which brand is the customer", async () => {
-    const output = { answer_type: "answer", entities: [entity("acme", { evidence: "" }), entity("foxtale", { recommended: "no" })], others_recommended: [] }
+    const output = { answer_type: "answer", entities: [entity("acme", { evidence: "" }), entity("lumen", { recommended: "no" })], others_recommended: [] }
     const fetchImpl = vi.fn<typeof fetch>(async () => new Response(JSON.stringify(reply(output)), { status: 200 }))
-    const labels = await judgeAnswer({ apiKey: "test-key-not-real", fetchImpl }, "Best vitamin C serum?", answer, entities, "Face serum; no budget stated.")
+    const result = await judgeAnswer({ apiKey: "test-key-not-real", fetchImpl }, "Best vitamin C serum?", answer, entities, "Face serum; no budget stated.")
     const body = JSON.parse(fetchImpl.mock.calls[0][1]?.body as string)
     expect(body.model).toBe("claude-haiku-5-5")
+    expect(body.max_tokens).toBe(4000)
+    expect(body.output_config.effort).toBe("low")
     expect(body.output_config.format.type).toBe("json_schema")
     expect(body.messages[0].content).toContain("<answer>")
     expect(body.messages[0].content).toContain("<buyer_need>\nFace serum; no budget stated.")
     expect(JSON.stringify(body)).not.toMatch(/customer|our brand|client/i)
-    expect(labels.entities).toHaveLength(2)
+    expect(result.labels.entities).toHaveLength(2)
+    expect(result.usage).toEqual({ inputTokens: 20_000, outputTokens: 4000 })
   })
 })

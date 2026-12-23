@@ -42,12 +42,12 @@ describe("recommendation standing and fixes", () => {
         answers: 3,
         topCompetitor: null,
         lostAnswers: 2,
-        lostQuestion: { question: "best sunscreen for oily skin in Mumbai", namedInstead: ["Minimalist"] },
+        lostQuestion: { question: "best sunscreen for oily skin in Mumbai", namedInstead: ["Harbor"] },
       }],
       outcomes: [],
     })
     expect(fixes[0]?.title).toContain("best sunscreen for oily skin in Mumbai")
-    expect(fixes[0]?.detail).toContain("Minimalist")
+    expect(fixes[0]?.detail).toContain("Harbor")
     expect(fixes[0]?.rerun).toMatch(/again/i)
   })
 })

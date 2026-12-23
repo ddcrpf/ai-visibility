@@ -1,10 +1,11 @@
 import type { Metadata } from "next"
 
 import { AuthForm } from "@/components/auth/auth-form"
+import { PROJECT_NAME } from "@/project"
 
 import { signUp } from "./actions"
 
-export const metadata: Metadata = { title: "Create a workspace — AI Visibility" }
+export const metadata: Metadata = { title: `Create a workspace — ${PROJECT_NAME}` }
 
 const errors: Record<string, string> = {
   invalid: "Add a workspace name, a work email, and a password of 8 to 72 characters.",

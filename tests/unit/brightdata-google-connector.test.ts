@@ -22,9 +22,9 @@ const overview = {
 }
 const html = `<div>Oily skin needs <b>lightweight</b> formulas that do not clog pores.</div><span>Acme Glow</span><span>+2</span>
   <div>Top options include:</div>
-  <div>Minimalist Vitamin C 10% Face Serum</div><span aria-label="₹285.00.">₹285.00</span><span>Minimalist</span><span>&amp; more</span><span>4.1</span><span>(3.5K)</span><span>Go to product viewer dialog for this item.</span>
+  <div>Harbor Vitamin C 10% Face Serum</div><span aria-label="₹285.00.">₹285.00</span><span>Harbor</span><span>&amp; more</span><span>4.1</span><span>(3.5K)</span><span>Go to product viewer dialog for this item.</span>
   <div>Quick tips</div><li>Start with a 10% concentration if you are a beginner.</li>
-  <div>Dot &amp; Key Serum</div><span>₹499.00</span><span>Nykaa</span><span>4.4</span><span>(2K)</span><span>Go to product viewer dialog for this item.</span>`
+  <div>Cedar Serum</div><span>₹499.00</span><span>Example Shop</span><span>4.4</span><span>(2K)</span><span>Go to product viewer dialog for this item.</span>`
 
 function dispatch(body: unknown) {
   const fetchImpl = vi.fn<typeof fetch>(async () => new Response(typeof body === "string" ? body : JSON.stringify(body), { status: 200 }))
@@ -57,14 +57,14 @@ describe("Bright Data Google AI Overview connector", () => {
       "## Quick tips",
       "- Start with a 10% concentration if you are a beginner.",
       "## Products shown in the answer",
-      "- Minimalist Vitamin C 10% Face Serum",
+      "- Harbor Vitamin C 10% Face Serum",
     ].join("\n"))
     expect(outcome.observation.citations).toEqual([{ url: "https://acmeglow.example/x", title: "Vitamin C | Acme Glow", kind: "search" }])
     expect(outcome.observation).toMatchObject({ returnedModel: null, vendorCache: null })
   })
 
   it("never credits a product card outside the Overview's text to the Overview", () => {
-    expect(productCards(html, ["Oily skin needs lightweight formulas", "Start with a 10% concentration"])).toEqual(["Minimalist Vitamin C 10% Face Serum"])
+    expect(productCards(html, ["Oily skin needs lightweight formulas", "Start with a 10% concentration"])).toEqual(["Harbor Vitamin C 10% Face Serum"])
     expect(productCards(html, ["Text that is not on the page at all", "Start with a 10% concentration"])).toEqual([])
   })
 

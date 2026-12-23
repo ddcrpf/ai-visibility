@@ -1,11 +1,12 @@
 import type { Metadata } from "next"
 
 import { AuthForm } from "@/components/auth/auth-form"
+import { PROJECT_NAME } from "@/project"
 import { safeNextPath } from "@/server/auth/credentials"
 
 import { signIn } from "./actions"
 
-export const metadata: Metadata = { title: "Sign in — AI Visibility" }
+export const metadata: Metadata = { title: `Sign in — ${PROJECT_NAME}` }
 
 const errors: Record<string, string> = {
   invalid: "Use a work email and a password of 8 to 72 characters.",

@@ -11,7 +11,7 @@ describe("application foundation", () => {
   it("opens the public site", () => {
     render(<HomePage />)
 
-    expect(screen.getByRole("heading", { name: /whether AI assistants recommend your brand/i })).toBeVisible()
+    expect(screen.getByRole("heading", { name: /which brands AI answers recommend/i })).toBeVisible()
     expect(redirectMock).not.toHaveBeenCalled()
   })
 })

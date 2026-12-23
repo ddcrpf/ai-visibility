@@ -26,7 +26,7 @@ function fakeConnector(spec: { requests?: number; searchCalls?: number; outputTo
     if (spec.failAfter) throw spec.failAfter
     return { ...observation, usage: { inputTokens: 2, outputTokens: spec.outputTokens ?? 3, searchCalls: spec.searchCalls ?? 1 } }
   })
-  return { connector: { id: "p", collect }, sent, collect }
+  return { connector: { id: "p", locationSupport: "city" as const, collect }, sent, collect }
 }
 const run = (connector: MeasurementConnector, l = limits(), attempts = 1) =>
   dispatchMeasurementTask({ ...leased, attempts }, { target, plan, task, connector, enabled: true, limits: l })
@@ -134,9 +134,9 @@ describe("connector worker boundary", () => {
   })
 
   it("rejects connectors that bypass admission and invalid observations, keeping usage", async () => {
-    const bypass = { id: "p", collect: vi.fn().mockResolvedValue(observation) }
+    const bypass = { id: "p", locationSupport: "city" as const, collect: vi.fn().mockResolvedValue(observation) }
     await expect(run(bypass)).resolves.toMatchObject({ ok: false, errorCode: "policy-denied", usage: { requests: 0, outputTokens: 3 } })
-    const invalid = { id: "p", collect: vi.fn(async ({ budget }: CollectionInput) => { budget?.admitRequest(); return { ...observation, answerText: "" } }) }
+    const invalid = { id: "p", locationSupport: "city" as const, collect: vi.fn(async ({ budget }: CollectionInput) => { budget?.admitRequest(); return { ...observation, answerText: "" } }) }
     await expect(run(invalid)).resolves.toMatchObject({ ok: false, errorCode: "invalid-observation", usage: { requests: 1 } })
   })
 

@@ -7,7 +7,7 @@ import { LandingPage } from "@/components/marketing/landing-page"
 describe("landing page", () => {
   it("offers a workspace and a sample report", () => {
     render(<LandingPage />)
-    expect(screen.getByRole("heading", { name: /whether AI assistants recommend your brand/i })).toBeVisible()
+    expect(screen.getByRole("heading", { name: /which brands AI answers recommend/i })).toBeVisible()
     expect(screen.getByRole("link", { name: "Start a workspace" })).toHaveAttribute("href", "/sign-up")
     expect(screen.getByRole("link", { name: "View the sample report" })).toHaveAttribute("href", "/overview")
   })

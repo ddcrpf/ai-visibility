@@ -75,7 +75,7 @@ describe("openai web-search connector", () => {
     const cityTask = { ...task, city: "mumbai" }
     const cityPlan = { ...plan, market: "IN" }
     const real = connectorWith(asFetch(fakeFetch(200, success)))
-    const lying = { id: real.id, collect: async (input: CollectionInput) => ({ ...(await real.collect(input) as object), city: "delhi" }) }
+    const lying = { id: real.id, locationSupport: real.locationSupport, collect: async (input: CollectionInput) => ({ ...(await real.collect(input) as object), city: "delhi" }) }
     const outcome = await dispatchMeasurementTask({ ...leased, input: { city: "mumbai" } }, {
       target, plan: cityPlan, task: cityTask, connector: lying, enabled: true,
     })

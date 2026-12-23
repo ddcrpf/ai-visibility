@@ -34,6 +34,7 @@ export function createConcurrencyProbe(latencyMs = FAKE_LATENCY_MS) {
   }
   const wrap = (connector: MeasurementConnector): MeasurementConnector => ({
     id: connector.id,
+    locationSupport: connector.locationSupport,
     async collect(input) {
       track(input, 1)
       try {

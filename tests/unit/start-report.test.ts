@@ -251,6 +251,9 @@ describe("startReport", () => {
 
     expect(calls).toHaveLength(2)
     expect(JSON.stringify(calls)).not.toContain("fake-web")
-    expect((calls[1].args.p_plan as { unavailable: unknown[] }).unavailable).toEqual([{ key: "anthropic-web-search", reason: "disabled" }])
+    expect((calls[1].args.p_plan as { unavailable: unknown[] }).unavailable).toEqual([
+      { key: "anthropic-web-search", reason: "disabled" },
+      { key: "gemini-google-search", reason: "disabled" },
+    ])
   })
 })

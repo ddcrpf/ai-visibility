@@ -9,7 +9,7 @@ import type { WorkspaceSettings } from "@/server/settings/workspace-settings"
 const study: NonNullable<WorkspaceSettings["study"]> = {
   brandName: "Acme Skincare",
   brandAliases: ["Acme"],
-  competitors: ["Minimalist", "Foxtale"],
+  competitors: ["Harbor", "Lumen"],
   market: "India",
   language: "English",
   cities: ["Delhi", "Mumbai"],

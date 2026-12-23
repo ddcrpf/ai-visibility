@@ -17,7 +17,7 @@ export function VeloraOverview({ report, filters }: { report: VisibilityReport; 
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">AI visibility overview</h1>
-            <Badge className="border-primary/20 bg-accent text-accent-foreground" variant="outline">Velora study</Badge>
+            <Badge className="border-primary/20 bg-accent text-accent-foreground" variant="outline">Example study</Badge>
           </div>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             The same rapid report, re-composed as an interactive data story with a wider visualization vocabulary.

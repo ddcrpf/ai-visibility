@@ -74,7 +74,7 @@ function observation(input: CollectionInput): MeasurementObservation {
 }
 
 function connector(id: string, collect: MeasurementConnector["collect"]): MeasurementConnector {
-  return { id, collect }
+  return { id, locationSupport: "city", collect }
 }
 
 describe("local measurement harness", () => {

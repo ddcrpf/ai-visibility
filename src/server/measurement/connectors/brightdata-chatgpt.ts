@@ -46,6 +46,8 @@ export function createBrightDataChatGptConnector(config: BrightDataChatGptConfig
 
   return {
     id: "brightdata-chatgpt",
+    // The vendor places the session in a country. A city on the task is the city named in the question, not a vendor geo target.
+    locationSupport: "country",
     async collect({ plan, target, task, budget }: CollectionInput): Promise<MeasurementObservation> {
       if (!budget) throw new ConnectorFailure("policy-denied")
       budget.admitRequest()
@@ -71,7 +73,7 @@ export function createBrightDataChatGptConnector(config: BrightDataChatGptConfig
       return {
         taskKey: task.key, targetKey: target.key, connectorId: target.connectorId, connectorVersion: target.connectorVersion,
         sourceClass: target.sourceClass, model: target.model, returnedModel: text(record.model) || null,
-        market: plan.market, language: plan.language,
+        market: plan.market, language: plan.language, ...(task.city === undefined ? {} : { city: task.city }),
         answerText, citations: collectCitations(cited, answerText),
         usage: { inputTokens: 0, outputTokens: 0, searchCalls: searched ? 1 : 0 },
         adsShown: record.ads !== null && record.ads !== undefined,

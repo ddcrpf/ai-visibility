@@ -17,9 +17,9 @@ for (const viewport of [
   })
 }
 
-test("Velora study remains within the mobile viewport", async ({ page }) => {
+test("Example study remains within the mobile viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto("/overview/velora")
+  await page.goto("/overview/example")
 
   await expect(page.getByRole("heading", { name: "AI visibility overview" })).toBeVisible()
   const overflow = await page.evaluate(
@@ -28,13 +28,13 @@ test("Velora study remains within the mobile viewport", async ({ page }) => {
   expect(overflow).toBe(false)
 })
 
-test("Velora study keeps filter changes inside the comparison route", async ({ page }) => {
-  await page.goto("/overview/velora")
+test("Example study keeps filter changes inside the comparison route", async ({ page }) => {
+  await page.goto("/overview/example")
   await page.getByRole("combobox", { name: "Market" }).click()
   await page.getByRole("option", { name: "India" }).click()
   await page.getByRole("button", { name: "Apply filters" }).click()
 
-  await expect(page).toHaveURL(/\/overview\/velora\?.*market=india/)
+  await expect(page).toHaveURL(/\/overview\/example\?.*market=india/)
 })
 
 test("filters persist in the URL and reset", async ({ page }) => {

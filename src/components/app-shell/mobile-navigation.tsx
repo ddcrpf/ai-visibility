@@ -6,6 +6,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import { appRoutes } from "@/components/app-shell/navigation"
+import { PROJECT_NAME } from "@/project"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
@@ -30,7 +31,7 @@ export function MobileNavigation({ pathname: suppliedPathname }: MobileNavigatio
         <SheetHeader>
           <SheetTitle>Product navigation</SheetTitle>
           <SheetDescription id="product-navigation-description">
-            AI Visibility workspace
+            {PROJECT_NAME} workspace
           </SheetDescription>
         </SheetHeader>
         <nav className="flex flex-col gap-1 px-3" aria-label="Mobile navigation">

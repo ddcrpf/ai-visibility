@@ -42,7 +42,7 @@ export function CoverageAreaChart({ report }: { report: VisibilityReport }) {
         <ChartContainer className="max-h-[320px] min-h-[260px] w-full" config={chartConfig}>
           <AreaChart accessibilityLayer data={data} margin={{ left: 2, right: 8, top: 12 }}>
             <defs>
-              <linearGradient id="velora-current-fill" x1="0" x2="0" y1="0" y2="1">
+              <linearGradient id="example-current-fill" x1="0" x2="0" y1="0" y2="1">
                 <stop offset="0%" stopColor="var(--color-current)" stopOpacity={0.3} />
                 <stop offset="100%" stopColor="var(--color-current)" stopOpacity={0.02} />
               </linearGradient>
@@ -53,7 +53,7 @@ export function CoverageAreaChart({ report }: { report: VisibilityReport }) {
             <ChartTooltip content={<ChartTooltipContent />} />
             <Area
               dataKey="current"
-              fill="url(#velora-current-fill)"
+              fill="url(#example-current-fill)"
               isAnimationActive="auto"
               stroke="var(--color-current)"
               strokeWidth={3}

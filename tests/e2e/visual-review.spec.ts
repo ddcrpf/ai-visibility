@@ -15,14 +15,14 @@ test("captures the bounded overview review set", async ({ page }, testInfo) => {
   }
 })
 
-test("captures the Velora overview study", async ({ page }, testInfo) => {
+test("captures the example study", async ({ page }, testInfo) => {
   for (const viewport of [
-    { name: "velora-desktop", width: 1440, height: 900 },
-    { name: "velora-mobile", width: 390, height: 844 },
+    { name: "example-desktop", width: 1440, height: 900 },
+    { name: "example-mobile", width: 390, height: 844 },
   ]) {
     await page.setViewportSize(viewport)
     await page.emulateMedia({ reducedMotion: "reduce" })
-    await page.goto("/overview/velora")
+    await page.goto("/overview/example")
     const documentHeight = await page.evaluate(() => document.documentElement.scrollHeight)
     for (let y = 0; y < documentHeight; y += viewport.height * 0.75) {
       await page.evaluate((scrollTop) => window.scrollTo(0, scrollTop), y)

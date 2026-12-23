@@ -6,10 +6,10 @@ import { currentPlanFromSubscription } from "@/components/billing/checkout-panel
 
 const definition = {
   brand: { id: "brand", name: "Acme Skincare", aliases: ["Acme"] },
-  competitors: [{ id: "c1", name: "Minimalist", aliases: [] }, { id: "c2", name: "Foxtale", aliases: [] }],
+  competitors: [{ id: "c1", name: "Harbor", aliases: [] }, { id: "c2", name: "Lumen", aliases: [] }],
   questions: [
     { id: "q1", text: "Which sunscreen is best?", intentId: "need.1", kind: "discovery", intent: "discovery" },
-    { id: "q2", text: "Which is better, Acme or Minimalist?", intentId: "need.2", kind: "recognition", intent: "comparison" },
+    { id: "q2", text: "Which is better, Acme or Harbor?", intentId: "need.2", kind: "recognition", intent: "comparison" },
   ],
   market: "IN",
   language: "en",
@@ -37,7 +37,7 @@ describe("study scope", () => {
     expect(studyScopeFromDefinition(definition)).toEqual({
       brandName: "Acme Skincare",
       brandAliases: ["Acme"],
-      competitors: ["Minimalist", "Foxtale"],
+      competitors: ["Harbor", "Lumen"],
       market: "India",
       language: "English",
       cities: ["Delhi", "Mumbai"],

@@ -35,7 +35,7 @@ function printHelp(): void {
   output.write(`       npm run quickstart -- [options]\n\n`)
   output.write(`  --dry-run           Plan and label locally. No provider calls.\n`)
   output.write(`  --yes               Confirm a paid run after the estimate is printed.\n`)
-  output.write(`  --spend-cap USD     Hard cap. Also SPEND_CAP_USD. Required for a paid run.\n`)
+  output.write(`  --spend-cap USD     Spend cap. A call starts only if spend so far plus that call's reserve fits. Also SPEND_CAP_USD. Required for a paid run.\n`)
   output.write(`  --config PATH       Study JSON. Default examples/sunscreens-india.json.\n`)
   output.write(`  --collector ID      One collector instead of the study list.\n`)
   output.write(`  --no-judge          Skip labelling.\n`)

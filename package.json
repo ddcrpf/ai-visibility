@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "bin": {
-    "answerledger": "./scripts/quickstart.ts"
+    "answerledger": "./scripts/answerledger.mjs"
   },
   "scripts": {
     "dev": "next dev",

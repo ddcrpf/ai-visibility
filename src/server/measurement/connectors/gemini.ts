@@ -87,6 +87,7 @@ export function createGeminiConnector(config: GeminiConfig): MeasurementConnecto
       keepRaw(config.rawDir, task.key, json)
       const parts = answerParts(json)
       const answerText = parts.map((part) => String(part.text)).join("")
+      if (!answerText.trim()) throw new Error("Gemini returned no answer text")
       const notes = chunks.map((chunk) => {
         const web = chunk.web as { uri?: unknown; title?: unknown } | undefined
         return { url: web?.uri, title: web?.title }

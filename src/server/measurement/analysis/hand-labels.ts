@@ -14,7 +14,13 @@ export const HAND_LABEL_COLUMNS = [
   "human_recommended", "human_condition", "human_named", "human_top_pick", "human_warning", "notes",
 ] as const
 
-export const quoteCsv = (value: string) => `"${value.replaceAll('"', '""')}"`
+/** Quote a CSV cell and neutralize spreadsheet formulas so an exported answer cannot execute. */
+export function quoteCsv(value: string): string {
+  const trimmed = value.replace(/^\s+/, "")
+  const formula = /^[=+\-@]/.test(trimmed) || value.startsWith("\t") || value.startsWith("\r")
+  const safe = formula ? `'${value}` : value
+  return `"${safe.replaceAll('"', '""')}"`
+}
 
 export function toCsv(rows: readonly HandLabelRow[]): string {
   const lines = rows.map((row) => [row.rowId, row.surface, row.city, row.question, row.need, row.brand, row.answer, "", "", "", "", "", ""].map(quoteCsv).join(","))

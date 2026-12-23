@@ -45,9 +45,15 @@ describe("quickstart", () => {
     const connector: MeasurementConnector = {
       id: "openai-web-search",
       locationSupport: "city",
-      async collect() {
+      async collect({ plan, target, task, budget }) {
         calls += 1
-        return { answerText: "no", usage: { inputTokens: 0, outputTokens: 0, searchCalls: 0 } }
+        budget?.admitRequest()
+        return {
+          taskKey: task.key, targetKey: target.key, connectorId: target.connectorId, connectorVersion: target.connectorVersion,
+          sourceClass: target.sourceClass, model: target.model, market: plan.market, language: plan.language,
+          ...(task.city ? { city: task.city } : {}), answerText: "Harbor is a good option.", citations: [],
+          usage: { inputTokens: 0, outputTokens: 0, searchCalls: 0 }, providerRequestId: null, collectedAt: "2026-12-16T00:00:00Z",
+        }
       },
     }
     const report = await executeStudy(
@@ -62,11 +68,14 @@ describe("quickstart", () => {
     let calls = 0
     const connector: MeasurementConnector = {
       id: "openai-web-search", locationSupport: "city",
-      async collect({ task }) {
+      async collect({ plan, target, task, budget }) {
         calls += 1
+        budget?.admitRequest()
         return {
-          taskKey: task.key, answerText: "Harbor is a good option.",
-          usage: { inputTokens: 0, outputTokens: 0, searchCalls: 0 },
+          taskKey: task.key, targetKey: target.key, connectorId: target.connectorId, connectorVersion: target.connectorVersion,
+          sourceClass: target.sourceClass, model: target.model, market: plan.market, language: plan.language,
+          ...(task.city ? { city: task.city } : {}), answerText: "Harbor is a good option.", citations: [],
+          usage: { inputTokens: 0, outputTokens: 0, searchCalls: 0 }, providerRequestId: null, collectedAt: "2026-12-16T00:00:00Z",
         }
       },
     }

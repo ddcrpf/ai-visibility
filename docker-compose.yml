@@ -10,7 +10,8 @@ services:
       POSTGRES_PASSWORD: answerledger
       POSTGRES_DB: answerledger
     ports:
-      - "5432:5432"
+      # Localhost only. The password is a local default and must not be reachable from another machine.
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U answerledger -d answerledger"]
       interval: 2s

@@ -14,7 +14,12 @@ import { createGeminiConnector } from "../connectors/gemini"
 import { createOpenAIConnector } from "../connectors/openai"
 import { NO_ANSWER_SHOWN, type LocationSupport, type MeasurementConnector, type MeasurementObservation, type MeasurementTarget } from "../contracts"
 import { createMeasurementPlan } from "../planner"
-import { apifyMeasuredUsd, apifyUsdPerResult, collectorWorstCaseUsd, judgeWorstCaseUsd, measuredJudgeCostUsd, measuredTokenCostUsd, UNKNOWN_CALL_CEILING_USD } from "../pricing"
+import { CITY_PLACEHOLDER } from "../../../lib/question-library/types"
+import { isValidObservation } from "../observation-validation"
+import {
+  apifyMeasuredUsd, apifyUsdPerResult, chargedTokenCostUsd, collectorWorstCaseUsd, judgeWorstCaseUsd,
+  MAX_QUESTION_CHARS, measuredJudgeCostUsd, UNKNOWN_CALL_CEILING_USD,
+} from "../pricing"
 import { createRequestBudget, CONNECTOR_LIMITS } from "../worker/connector-dispatch"
 
 export type StudyEntity = { id: string; name: string; aliases?: string[] }
@@ -72,6 +77,8 @@ export type ResultRow = {
   collectorId: string
   locationSupport: LocationSupport
   city?: string
+  taskKey: string
+  repetition: number
   question: string
   answerText: string | null
   costUsd: number
@@ -79,7 +86,7 @@ export type ResultRow = {
   error: string | null
 }
 
-export type RunStatus = "completed" | "partial" | "capped" | "needs-confirmation" | "failed"
+export type RunStatus = "completed" | "partial" | "capped" | "needs-confirmation" | "failed" | "running"
 
 export type RunReport = {
   runId: string
@@ -99,7 +106,40 @@ function entitiesOf(config: StudyConfig): EntitySpec[] {
 function collectorIds(config: StudyConfig): string[] {
   const ids = config.collectors?.length ? config.collectors : ["openai-web-search"]
   for (const id of ids) if (!COLLECTOR_CATALOG[id]) throw new Error(`Unknown collector: ${id}`)
-  return ids
+  return [...new Set(ids)]
+}
+
+/** Country-only collectors do not receive a city. A multi-city row is only meaningful if the question names the city. */
+export function assertCityQuestions(config: StudyConfig): void {
+  if ((config.cities?.length ?? 0) < 2) return
+  const countryOnly = collectorIds(config).some((id) => COLLECTOR_CATALOG[id].locationSupport !== "city")
+  if (!countryOnly) return
+  if (config.questions.some((question) => !question.text.includes(CITY_PLACEHOLDER))) {
+    throw new Error("A country-only collector cannot store city results unless every question contains {city}")
+  }
+}
+
+export function assertQuestionLengths(config: StudyConfig): void {
+  const tooLong = config.questions.find((question) => question.text.length > MAX_QUESTION_CHARS)
+  if (tooLong) throw new Error(`Question ${tooLong.id} is longer than ${MAX_QUESTION_CHARS} characters`)
+}
+
+export type JudgeChoice = { provider: "openai" | "anthropic"; model: string }
+
+/** One judge choice for the estimate, the cap check, the call, and the recorded cost. */
+export function selectJudge(env: Env): JudgeChoice | null {
+  const requested = env.APP_JUDGE_PROVIDER
+  if (requested === "anthropic" || (!env.OPENAI_API_KEY && env.ANTHROPIC_API_KEY)) {
+    if (!env.ANTHROPIC_API_KEY) return null
+    return { provider: "anthropic", model: env.APP_JUDGE_MODEL || "claude-haiku-5-5" }
+  }
+  if (!env.OPENAI_API_KEY) return null
+  return { provider: "openai", model: env.APP_JUDGE_MODEL || env.APP_OPENAI_MODEL || "gpt-6.1-sol" }
+}
+
+export function assertFiniteCap(capUsd: number | null): void {
+  if (capUsd === null) return
+  if (!Number.isFinite(capUsd) || capUsd <= 0) throw new Error("Spend cap must be a finite number of USD greater than 0")
 }
 
 function worstCaseEach(kind: CollectorKind, model: string | null, env: Env): { usd: number; note: string } {
@@ -117,6 +157,9 @@ function worstCaseEach(kind: CollectorKind, model: string | null, env: Env): { u
 }
 
 export function estimateStudy(config: StudyConfig, env: Env = {}, capUsd: number | null = null): Estimate {
+  assertCityQuestions(config)
+  assertQuestionLengths(config)
+  assertFiniteCap(capUsd)
   const repetitions = config.repetitions ?? 1
   const cities = config.cities?.length ? config.cities.length : 1
   const calls = config.questions.length * cities * repetitions
@@ -129,7 +172,7 @@ export function estimateStudy(config: StudyConfig, env: Env = {}, capUsd: number
     }
   })
   const judge = config.judge !== false
-  const judgeModel = COLLECTOR_CATALOG["openai-web-search"].model(env)
+  const judgeModel = selectJudge(env)?.model ?? COLLECTOR_CATALOG["openai-web-search"].model(env)
   const judgeEach = judge ? judgeWorstCaseUsd(judgeModel) : 0
   const judgeCalls = judge ? lines.reduce((sum, line) => sum + line.calls, 0) : 0
   const collection = lines.reduce((sum, line) => sum + line.worstCaseUsd, 0)
@@ -213,8 +256,11 @@ function credentialError(id: string, env: Env): string | null {
   if (id === "anthropic-web-search" && !env.ANTHROPIC_API_KEY) return "ANTHROPIC_API_KEY is not set"
   if (id === "gemini-google-search" && !env.GEMINI_API_KEY) return "GEMINI_API_KEY is not set"
   if ((id === "brightdata-google-aio" || id === "brightdata-chatgpt") && !env.BRIGHTDATA_API_TOKEN) return "BRIGHTDATA_API_TOKEN is not set"
+  if (id === "brightdata-google-aio" && env.APP_ENABLE_GOOGLE_AIO !== "true") return "APP_ENABLE_GOOGLE_AIO is not true"
+  if (id === "brightdata-chatgpt" && env.APP_ENABLE_CHATGPT_VENDOR !== "true") return "APP_ENABLE_CHATGPT_VENDOR is not true"
   if (id === "brightdata-google-aio" && !env.BRIGHTDATA_SERP_ZONE) return "BRIGHTDATA_SERP_ZONE is not set"
   if (id === "brightdata-chatgpt" && !env.BRIGHTDATA_CHATGPT_DATASET_ID) return "BRIGHTDATA_CHATGPT_DATASET_ID is not set"
+  if ((id === "apify-google-aio" || id === "apify-chatgpt") && env.APP_ENABLE_APIFY !== "true") return "APP_ENABLE_APIFY is not true"
   if ((id === "apify-google-aio" || id === "apify-chatgpt") && !env.APIFY_TOKEN) return "APIFY_TOKEN is not set"
   return null
 }
@@ -243,8 +289,14 @@ function costOf(kind: CollectorKind, model: string | null, observation: Measurem
   if (kind.price === "apify-google") return apifyMeasuredUsd("google", observation.answerText !== NO_ANSWER_SHOWN, env)
   if (kind.price === "apify-chatgpt") return apifyMeasuredUsd("chatgpt", true, env)
   if (kind.price === "unpriced") return UNKNOWN_CALL_CEILING_USD
-  const measured = measuredTokenCostUsd(model, observation.usage)
-  return measured > 0 ? measured : collectorWorstCaseUsd(model)
+  return chargedTokenCostUsd(model, observation.usage, collectorWorstCaseUsd(model))
+}
+
+function failedCallCost(kind: CollectorKind, model: string | null, usage: { inputTokens: number; outputTokens: number; searchCalls: number; requests: number }, env: Env): number {
+  if (usage.requests === 0) return 0
+  const reserved = worstCaseEach(kind, model, env).usd
+  if (kind.price !== "tokens") return reserved
+  return Math.max(reserved, chargedTokenCostUsd(model, usage, reserved))
 }
 
 export async function executeStudy(config: StudyConfig, options: {
@@ -255,6 +307,10 @@ export async function executeStudy(config: StudyConfig, options: {
   fetchImpl?: typeof fetch
   connectors?: ReadonlyMap<string, MeasurementConnector>
   runId?: string
+  skipTaskKeys?: ReadonlySet<string>
+  priorResults?: readonly ResultRow[]
+  priorSpentUsd?: number
+  onProgress?: (report: RunReport) => Promise<void>
 }): Promise<RunReport> {
   const env = options.env ?? {}
   const dryRun = options.dryRun === true
@@ -263,30 +319,42 @@ export async function executeStudy(config: StudyConfig, options: {
   const runId = options.runId ?? randomUUID()
   const base = { runId, name: config.name, dryRun, estimate, spendCapUsd: capUsd, results: [] as ResultRow[] }
   if (!dryRun && !options.confirmed) return { ...base, status: "needs-confirmation", spentUsd: 0 }
-  if (!dryRun && (capUsd === null || !(capUsd > 0))) throw new Error("A paid run needs --spend-cap or SPEND_CAP_USD greater than 0")
+  if (!dryRun && capUsd === null) throw new Error("A paid run needs --spend-cap or SPEND_CAP_USD greater than 0")
+  assertFiniteCap(capUsd)
+  const judge = config.judge !== false ? selectJudge(env) : null
   if (!dryRun) {
     for (const id of collectorIds(config)) {
       const missing = credentialError(id, env)
       if (missing && !options.connectors?.has(id)) throw new Error(missing)
     }
+    if (config.judge !== false && !judge) throw new Error("Judging is on, but neither OPENAI_API_KEY nor ANTHROPIC_API_KEY is set")
   }
 
   const entities = entitiesOf(config)
   const tasks = plannedTasks(config, env, runId)
-  let spent = 0
+  let spent = options.priorSpentUsd ?? 0
   let capped = false
-  const results: ResultRow[] = []
+  const results: ResultRow[] = [...(options.priorResults ?? [])]
   const judgeOn = config.judge !== false
-  const judgeModel = COLLECTOR_CATALOG["openai-web-search"].model(env)
+  const judgeModel = judge?.model ?? COLLECTOR_CATALOG["openai-web-search"].model(env)
+
+  const snapshot = (status: RunStatus): RunReport => ({ ...base, status, spentUsd: spent, results: [...results] })
 
   for (const item of tasks) {
+    if (options.skipTaskKeys?.has(item.task.key)) continue
     const kind = COLLECTOR_CATALOG[item.collectorId]
     const model = item.target.model
     const each = worstCaseEach(kind, model, env).usd
     if (!dryRun && shouldStopForCap(spent, 1, each, capUsd ?? 0)) { capped = true; break }
     const cityName = item.task.city ? cityById(item.task.city)?.name : undefined
+    const plan = {
+      runId, organizationId: "local", studyVersionId: "quickstart", market: item.planMarket, language: item.planLanguage,
+      targets: [item.target], unavailable: [], tasks: [item.task], ...(config.cities ? { cities: config.cities } : {}),
+    }
+    let observation: MeasurementObservation | null = null
+    let collectionCost = 0
+    const budget = createRequestBudget(CONNECTOR_LIMITS)
     try {
-      let observation: MeasurementObservation
       if (dryRun) {
         observation = {
           taskKey: item.task.key, targetKey: item.target.key, connectorId: item.collectorId, connectorVersion: item.target.connectorVersion,
@@ -298,49 +366,62 @@ export async function executeStudy(config: StudyConfig, options: {
         }
       } else {
         const connector = options.connectors?.get(item.collectorId) ?? connectorForQuickstart(item.collectorId, env, options.fetchImpl)
-        const budget = createRequestBudget(CONNECTOR_LIMITS)
-        const value = await connector.collect({
-          plan: { runId, organizationId: "local", studyVersionId: "quickstart", market: item.planMarket, language: item.planLanguage, targets: [item.target], unavailable: [], tasks: [item.task], ...(config.cities ? { cities: config.cities } : {}) },
-          target: item.target, task: item.task, budget,
-        })
-        observation = value as MeasurementObservation
-        const cost = costOf(kind, model, observation, env)
-        spent += cost
+        try {
+          const value = await connector.collect({ plan, target: item.target, task: item.task, budget })
+          observation = value as MeasurementObservation
+        } catch (error) {
+          collectionCost = failedCallCost(kind, model, { ...budget.usage() }, env)
+          spent += collectionCost
+          throw error
+        }
+        collectionCost = costOf(kind, model, observation, env)
+        spent += collectionCost
+        const usage = observation.usage
+        if (usage.searchCalls > CONNECTOR_LIMITS.maxSearchCalls || usage.outputTokens > CONNECTOR_LIMITS.maxOutputTokens) {
+          throw new Error("Provider usage exceeded the reserved call limits")
+        }
+        if (!isValidObservation(observation, { plan, target: item.target, task: item.task })) {
+          throw new Error("Collector returned an invalid observation")
+        }
       }
       let labels: AnswerLabels | null = null
       let labelCost = 0
+      let judgeError: string | null = null
       if (judgeOn && observation.answerText !== NO_ANSWER_SHOWN) {
         const need = config.questions.find((question) => question.id === item.task.questionId)?.need
         if (dryRun) labels = dryRunLabels(observation.answerText, entities, config.brand, config.competitors)
         else if (shouldStopForCap(spent, 1, judgeWorstCaseUsd(judgeModel), capUsd ?? 0)) capped = true
-        else if (env.OPENAI_API_KEY) {
+        else if (judge) {
           try {
-            const judged = await judgeAnswerOpenAI({ apiKey: env.OPENAI_API_KEY, model: judgeModel ?? "gpt-6.1-sol", fetchImpl: options.fetchImpl }, item.task.questionText, observation.answerText, entities, need)
+            const judged = judge.provider === "openai"
+              ? await judgeAnswerOpenAI({ apiKey: env.OPENAI_API_KEY ?? "", model: judge.model, fetchImpl: options.fetchImpl }, item.task.questionText, observation.answerText, entities, need)
+              : await judgeAnswer({ apiKey: env.ANTHROPIC_API_KEY ?? "", model: judge.model, fetchImpl: options.fetchImpl }, item.task.questionText, observation.answerText, entities, need)
             labels = judged.labels
-            labelCost = measuredJudgeCostUsd(judgeModel, judged.usage)
+            labelCost = measuredJudgeCostUsd(judge.model, judged.usage)
+            spent += labelCost
           } catch (error) {
             const usage = usageFromJudgeError(error)
-            if (usage) spent += measuredJudgeCostUsd(judgeModel, usage)
-            throw error
+            labelCost = usage ? measuredJudgeCostUsd(judge.model, usage) : judgeWorstCaseUsd(judge.model)
+            spent += labelCost
+            judgeError = error instanceof Error ? error.message : String(error)
           }
-        } else if (env.ANTHROPIC_API_KEY) {
-          const judged = await judgeAnswer({ apiKey: env.ANTHROPIC_API_KEY, fetchImpl: options.fetchImpl }, item.task.questionText, observation.answerText, entities, need)
-          labels = judged.labels
-          labelCost = measuredJudgeCostUsd(env.APP_JUDGE_MODEL || "claude-haiku-5-5", judged.usage)
         }
-        spent += labelCost
       }
       results.push({
-        collectorId: item.collectorId, locationSupport: item.locationSupport, city: item.task.city, question: item.task.questionText,
-        answerText: observation.answerText, costUsd: dryRun ? 0 : costOf(kind, model, observation, env) + labelCost, labels, error: null,
+        collectorId: item.collectorId, locationSupport: item.locationSupport, city: item.task.city,
+        taskKey: item.task.key, repetition: item.task.repetition, question: item.task.questionText,
+        answerText: observation.answerText, costUsd: dryRun ? 0 : collectionCost + labelCost, labels, error: judgeError,
       })
+      if (options.onProgress) await options.onProgress(snapshot(capped ? "capped" : "partial"))
       if (capped) break
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       results.push({
-        collectorId: item.collectorId, locationSupport: item.locationSupport, city: item.task.city, question: item.task.questionText,
-        answerText: null, costUsd: 0, labels: null, error: message,
+        collectorId: item.collectorId, locationSupport: item.locationSupport, city: item.task.city,
+        taskKey: item.task.key, repetition: item.task.repetition, question: item.task.questionText,
+        answerText: observation?.answerText ?? null, costUsd: dryRun ? 0 : collectionCost, labels: null, error: message,
       })
+      if (options.onProgress) await options.onProgress(snapshot("partial"))
     }
   }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { agreementByLabel, cohensKappa, exportForLabelling, readLabelledSheet, toLabellingCsv, type LabelledAnswer } from "@/server/measurement/analysis/judge-agreement"
+import { agreementByLabel, cohensKappa, exportForLabelling, mergeJudgeSidecar, readLabelledSheet, toJudgeSidecar, toLabellingCsv, type LabelledAnswer } from "@/server/measurement/analysis/judge-agreement"
+import { quoteCsv } from "@/server/measurement/analysis/hand-labels"
 
 const rows: LabelledAnswer[] = [
   { rowId: "1", surface: "openai", city: "mumbai", question: "q", need: "oily", brand: "Northstar", answer: "a", judge: { recommended: "yes" }, human: { recommended: "yes" } },
@@ -21,9 +22,16 @@ describe("judge agreement", () => {
     const exported = exportForLabelling(rows, 2)
     expect(exported).toHaveLength(2)
     expect(exported[0]?.human).toEqual({})
-    const csv = toLabellingCsv(exported.map((row, index) => ({ ...row, human: { recommended: index === 0 ? "yes" : "no" } })))
-    const read = readLabelledSheet(csv)
+    const filled = exported.map((row, index) => ({ ...row, human: { recommended: index === 0 ? "yes" : "no" } }))
+    const csv = toLabellingCsv(filled)
+    expect(csv).not.toContain("judge_recommended")
+    const read = mergeJudgeSidecar(readLabelledSheet(csv), toJudgeSidecar(exported))
     expect(read.map((row) => row.human?.recommended)).toEqual(["yes", "no"])
     expect(read[0]?.judge.recommended).toBe("yes")
+  })
+
+  it("neutralizes a spreadsheet formula in an exported cell", () => {
+    expect(quoteCsv("=1+1")).toBe("\"'=1+1\"")
+    expect(quoteCsv("Harbor")).toBe("\"Harbor\"")
   })
 })

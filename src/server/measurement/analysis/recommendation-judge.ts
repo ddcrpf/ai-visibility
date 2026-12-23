@@ -10,7 +10,7 @@ export const JUDGE_EFFORT = "low"
 /** Enough for a short thinking pass plus one JSON object per brand. */
 export const JUDGE_MAX_TOKENS = 4000
 /** Conservative input ceiling used when the provider omits usage, so a spend cap cannot under-count. */
-export const JUDGE_MAX_INPUT_TOKENS_FOR_CAP = 4000
+export const JUDGE_MAX_INPUT_TOKENS_FOR_CAP = 20_000
 
 export type JudgeUsage = { inputTokens: number; outputTokens: number }
 export type JudgeResult = { labels: AnswerLabels; usage: JudgeUsage }

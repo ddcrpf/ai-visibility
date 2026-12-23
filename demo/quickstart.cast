@@ -1,8 +1,8 @@
-{"version": 2, "width": 110, "height": 24, "timestamp": 1797404831, "title": "AnswerLedger dry run", "env": {"TERM": "xterm-256color"}}
+{"version": 2, "width": 110, "height": 24, "timestamp": 1798009450, "title": "AnswerLedger dry run", "env": {"TERM": "xterm-256color"}}
 [0.4, "o", "$ npm run quickstart -- --dry-run\r\n"]
 [1.1, "o", "AnswerLedger — The auditable record of which brands AI answers recommend.\r\nStudy: Sunscreens in India\r\n"]
-[1.8, "o", "Worst case $0.3720 before any call. Dry run: no API calls.\r\n  openai-web-search (city): 2 x $0.1380 = $0.2760. Token and search ceiling for model gpt-6.1-sol. Confirm the provider price page.\r\n  judge: 2 x $0.0480 = $0.0960.\r\n  spend cap: not set.\r\n"]
+[1.8, "o", "Worst case $0.5480 before any call. Dry run: no API calls.\r\n  openai-web-search (city): 2 x $0.1940 = $0.3880. Token and search ceiling for model gpt-6.1-sol. Confirm the provider price page.\r\n  judge: 2 x $0.0800 = $0.1600.\r\n  spend cap: not set.\r\n"]
 [2.5, "o", "No DATABASE_URL: results were not stored.\r\n"]
 [3.2, "o", "Status: completed. Spent $0.0000. 2 result(s).\r\n"]
-[3.9, "o", "  openai-web-search mumbai — northstar:yes/fits harbor:yes/fits lumen:yes/extra-condition\r\n  openai-web-search delhi — northstar:yes/fits harbor:yes/fits lumen:yes/extra-condition\r\n"]
+[3.9, "o", "  openai-web-search mumbai r1 — northstar:yes/fits harbor:yes/fits lumen:yes/extra-condition\r\n  openai-web-search delhi r1 — northstar:yes/fits harbor:yes/fits lumen:yes/extra-condition\r\n"]
 [7.1, "o", ""]

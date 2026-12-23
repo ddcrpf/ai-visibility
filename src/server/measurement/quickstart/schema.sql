@@ -16,9 +16,14 @@ create table if not exists quickstart_results (
   collector_id text not null,
   location_support text not null,
   city text,
+  task_key text,
+  repetition integer,
   question text not null,
   answer_text text,
   cost_usd numeric,
   labels jsonb,
   error text
 );
+
+alter table quickstart_results add column if not exists task_key text;
+alter table quickstart_results add column if not exists repetition integer;

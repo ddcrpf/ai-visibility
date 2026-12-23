@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { readFileSync } from "node:fs"
 import readline from "node:readline/promises"
 import { stdin as input, stdout as output } from "node:process"
@@ -38,6 +39,8 @@ function printHelp(): void {
   output.write(`  --config PATH       Study JSON. Default examples/sunscreens-india.json.\n`)
   output.write(`  --collector ID      One collector instead of the study list.\n`)
   output.write(`  --no-judge          Skip labelling.\n`)
+  output.write(`  --resume ID         Continue a paid run that stopped, skipping tasks already stored.\n`)
+  output.write(`  --new-run           Start a new paid run even if an unfinished run is stored.\n`)
   output.write(`  --help              Show this help.\n`)
 }
 
@@ -52,7 +55,7 @@ async function main(): Promise<number> {
   const configPath = flag(argv, "--config") || process.env.QUICKSTART_CONFIG || "examples/sunscreens-india.json"
   const capRaw = flag(argv, "--spend-cap") || process.env.SPEND_CAP_USD
   const capUsd = capRaw === undefined || capRaw === "" ? null : Number(capRaw)
-  if (capUsd !== null && !(capUsd > 0)) throw new Error("--spend-cap must be a positive number of USD")
+  if (capUsd !== null && (!Number.isFinite(capUsd) || capUsd <= 0)) throw new Error("--spend-cap must be a finite number of USD greater than 0")
   const config = JSON.parse(readFileSync(configPath, "utf8")) as StudyConfig
   if (has(argv, "--no-judge")) config.judge = false
   const collector = flag(argv, "--collector")
@@ -65,9 +68,30 @@ async function main(): Promise<number> {
   else output.write(`${estimate}\n`)
   if (!dryRun && !confirmed) return 2
 
-  const report = await executeStudy(config, { env: process.env, dryRun, confirmed: dryRun || confirmed, capUsd })
   const store = process.env.DATABASE_URL ? await postgresStore(process.env.DATABASE_URL) : memoryStore()
+  const resumeId = flag(argv, "--resume")
+  let report
   try {
+    if (!dryRun && "runningRunId" in store) {
+      const running = resumeId ?? await store.runningRunId?.() ?? null
+      if (running && !resumeId && !has(argv, "--new-run")) {
+        throw new Error(`Run ${running} stopped before it finished. Re-run with --resume ${running}, or --new-run to start over.`)
+      }
+    }
+    const prior = resumeId && store.loadRun ? await store.loadRun(resumeId) : null
+    const runId = resumeId ?? randomUUID()
+    if (!dryRun) {
+      await store.save({
+        runId, name: config.name, status: "running", dryRun, estimate: estimateStudy(config, process.env, capUsd),
+        spentUsd: prior?.spentUsd ?? 0, spendCapUsd: capUsd, results: prior?.results ?? [],
+      })
+    }
+    report = await executeStudy(config, {
+      env: process.env, dryRun, confirmed: dryRun || confirmed, capUsd, runId,
+      skipTaskKeys: prior ? new Set(prior.results.map((row) => row.taskKey).filter(Boolean)) : undefined,
+      priorResults: prior?.results, priorSpentUsd: prior?.spentUsd,
+      onProgress: dryRun ? undefined : async (progress) => { await store.save({ ...progress, status: "running" }) },
+    })
     await store.save(report)
   } finally {
     await store.close()
@@ -76,9 +100,9 @@ async function main(): Promise<number> {
   output.write(`Status: ${report.status}. Spent $${report.spentUsd.toFixed(4)}. ${report.results.length} result(s).\n`)
   for (const row of report.results) {
     const labels = row.labels?.entities.map((entity) => `${entity.id}:${entity.recommended}/${entity.condition ?? "n/a"}`).join(" ") ?? row.error ?? ""
-    output.write(`  ${row.collectorId} ${row.city ?? row.locationSupport} — ${labels}\n`)
+    output.write(`  ${row.collectorId} ${row.city ?? row.locationSupport} r${row.repetition} — ${labels}\n`)
   }
-  return report.status === "failed" ? 1 : 0
+  return report.status === "completed" ? 0 : 1
 }
 
 main().then((code) => process.exit(code)).catch((error: unknown) => {

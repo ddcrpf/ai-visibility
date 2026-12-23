@@ -98,6 +98,6 @@ describe("judgeAnswer", () => {
     expect(body.messages[0].content).toContain("<buyer_need>\nFace serum; no budget stated.")
     expect(JSON.stringify(body)).not.toMatch(/customer|our brand|client/i)
     expect(result.labels.entities).toHaveLength(2)
-    expect(result.usage).toEqual({ inputTokens: 4000, outputTokens: 4000 })
+    expect(result.usage).toEqual({ inputTokens: 20_000, outputTokens: 4000 })
   })
 })

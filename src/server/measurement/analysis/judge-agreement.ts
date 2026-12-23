@@ -24,10 +24,13 @@ const JUDGE: Record<AgreementLabel, string> = {
   top_pick: "judge_top_pick", warning: "judge_warning", paid: "judge_paid",
 }
 
+/** Human sheet. Judge labels are written beside it, not into it, so the labeller stays blind. */
 export const EXPORT_COLUMNS = [
   "row_id", "surface", "city", "question", "need", "brand", "answer",
-  ...AGREEMENT_LABELS.flatMap((label) => [JUDGE[label], HUMAN[label]]),
+  ...AGREEMENT_LABELS.map((label) => HUMAN[label]),
 ]
+
+export const JUDGE_SIDECAR_COLUMNS = ["row_id", ...AGREEMENT_LABELS.map((label) => JUDGE[label])]
 
 /** Cohen's kappa for one label. Categories are whatever strings the two raters used. Null when undefined. */
 export function cohensKappa(pairs: ReadonlyArray<readonly [string, string]>): number | null {
@@ -68,9 +71,31 @@ function cell(row: LabelledAnswer, label: AgreementLabel, side: "judge" | "human
 export function toLabellingCsv(rows: readonly LabelledAnswer[]): string {
   const lines = rows.map((row) => [
     row.rowId, row.surface, row.city, row.question, row.need, row.brand, row.answer,
-    ...AGREEMENT_LABELS.flatMap((label) => [cell(row, label, "judge"), cell(row, label, "human")]),
+    ...AGREEMENT_LABELS.map((label) => cell(row, label, "human")),
   ].map(quoteCsv).join(","))
   return [EXPORT_COLUMNS.join(","), ...lines].join("\r\n") + "\r\n"
+}
+
+/** Judge labels for the same rows, kept out of the human sheet until scoring. */
+export function toJudgeSidecar(rows: readonly LabelledAnswer[]): string {
+  const lines = rows.map((row) => [row.rowId, ...AGREEMENT_LABELS.map((label) => cell(row, label, "judge"))].map(quoteCsv).join(","))
+  return [JUDGE_SIDECAR_COLUMNS.join(","), ...lines].join("\r\n") + "\r\n"
+}
+
+export function mergeJudgeSidecar(humanRows: readonly LabelledAnswer[], sidecarCsv: string): LabelledAnswer[] {
+  const [header, ...body] = parseCsv(sidecarCsv)
+  const idAt = header?.indexOf("row_id") ?? -1
+  if (idAt < 0) throw new Error("The judge sidecar needs a row_id column")
+  const byId = new Map(body.map((cells) => {
+    const judge: Partial<Record<AgreementLabel, string>> = {}
+    for (const label of AGREEMENT_LABELS) {
+      const at = header?.indexOf(JUDGE[label]) ?? -1
+      const value = at >= 0 ? cells[at]?.trim() : ""
+      if (value) judge[label] = value
+    }
+    return [cells[idAt] ?? "", judge] as const
+  }))
+  return humanRows.map((row) => ({ ...row, judge: { ...row.judge, ...(byId.get(row.rowId) ?? {}) } }))
 }
 
 export function toLabellingJsonl(rows: readonly LabelledAnswer[]): string {

@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs"
 
-import { agreementByLabel, exportForLabelling, readLabelledSheet, toLabellingCsv, toLabellingJsonl, type LabelledAnswer } from "../src/server/measurement/analysis/judge-agreement"
+import { agreementByLabel, exportForLabelling, mergeJudgeSidecar, readLabelledSheet, toJudgeSidecar, toLabellingCsv, toLabellingJsonl, type LabelledAnswer } from "../src/server/measurement/analysis/judge-agreement"
 
 function flag(argv: string[], name: string): string | undefined {
   const index = argv.indexOf(name)
@@ -25,9 +25,12 @@ const out = flag(argv, "--out")
 if (out) {
   const exported = exportForLabelling(rows, limit)
   writeFileSync(out, out.endsWith(".jsonl") ? toLabellingJsonl(exported) : toLabellingCsv(exported))
-  process.stdout.write(`Wrote ${exported.length} row(s) to ${out}\n`)
+  if (!out.endsWith(".jsonl")) writeFileSync(`${out}.judge.csv`, toJudgeSidecar(exported))
+  process.stdout.write(`Wrote ${exported.length} row(s) to ${out}. Judge labels are in ${out}.judge.csv, not on the human sheet.\n`)
 }
-const scored = rows.filter((row) => row.human && Object.keys(row.human).length > 0)
+const judgePath = flag(argv, "--judge")
+const merged = judgePath ? mergeJudgeSidecar(rows, readFileSync(judgePath, "utf8")) : rows
+const scored = merged.filter((row) => row.human && Object.keys(row.human).length > 0)
 if (scored.length === 0) {
   process.stdout.write("No human labels yet. Fill the human_* columns and run this again.\n")
   process.exit(0)

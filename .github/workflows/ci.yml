@@ -23,6 +23,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - name: Start Compose
         run: docker compose up --build -d
       - name: Wait for the dry run
@@ -56,6 +61,10 @@ jobs:
           status="$(curl -sS -o /tmp/quickstart-host.html -w '%{http_code}' -H 'Host: example.com' --max-time 15 http://127.0.0.1:3000/quickstart)"
           echo "Host example.com status: $status"
           test "$status" = "404"
+      - name: Quickstart database upgrade and resume order
+        env:
+          DATABASE_URL: postgresql://answerledger:answerledger@127.0.0.1:5432/answerledger
+        run: npx vitest --config tests/integration/vitest.config.ts tests/integration/quickstart-updated-at.test.ts
       - name: Print container logs
         if: failure()
         run: docker compose logs --no-color

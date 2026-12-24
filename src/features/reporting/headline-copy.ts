@@ -32,10 +32,8 @@ export function recommendedTableCount(numerator: number, denominator: number): s
   return `${numerator} of ${denominator}`
 }
 
-export function namedIn(numerator: number, denominator: number, needWeighted = false): string {
-  return needWeighted
-    ? `Named in ${numerator} of ${denominator} answers, need-weighted`
-    : `Named in ${numerator} of ${denominator} answers`
+export function namedIn(numerator: number, denominator: number): string {
+  return `Named in ${numerator} of ${denominator} answers`
 }
 
 export function absentIn(namedNumerator: number, denominator: number): string {

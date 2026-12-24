@@ -49,7 +49,7 @@ export function VisibilitySummary({ report }: { report: VisibilityReport }) {
           ) : !report.recommendedMeasured ? (
             <div>
               <p className="text-2xl font-semibold tracking-tight">Recommended: not measured yet</p>
-              {single?.named && <p className="mt-2 text-sm text-muted-foreground">{namedIn(single.named.numerator, single.named.denominator, single.named.index != null)}</p>}
+              {single?.named && <p className="mt-2 text-sm text-muted-foreground">{namedIn(single.named.numerator, single.named.denominator)}</p>}
             </div>
           ) : published.length > 1 ? (
             <AssistantScores assistants={published} />
@@ -118,7 +118,7 @@ function RecommendedBlock({ recommended, named, showScore }: { recommended: Reco
         <p className="mt-2 text-sm text-muted-foreground">Simulated range {recommended.range.low} to {recommended.range.high}</p>
       )}
       {showScore && <p className="mt-1 text-sm text-muted-foreground">{NEED_WEIGHT_NOTE}</p>}
-      {named && <p className="mt-2 text-sm">{namedIn(named.numerator, named.denominator, named.index != null)}</p>}
+      {named && <p className="mt-2 text-sm">{namedIn(named.numerator, named.denominator)}</p>}
     </div>
   )
 }
@@ -162,7 +162,7 @@ function AssistantScores({ assistants }: { assistants: AssistantHeadline[] }) {
           ) : (
             <p className="text-sm">Recommended: not measured yet</p>
           )}
-          {assistant.named && <p className="text-sm">{namedIn(assistant.named.numerator, assistant.named.denominator, assistant.named.index != null)}</p>}
+          {assistant.named && <p className="text-sm">{namedIn(assistant.named.numerator, assistant.named.denominator)}</p>}
         </li>
       ))}
     </ul>

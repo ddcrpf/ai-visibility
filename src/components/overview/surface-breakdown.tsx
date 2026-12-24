@@ -59,7 +59,7 @@ export function SurfaceBreakdown({ surfaces }: { surfaces: SurfaceSummary[] }) {
                   </>
                 )}
                 {surface.named && (
-                  <p className="mt-2 text-sm text-muted-foreground">{namedIn(surface.named.numerator, surface.named.denominator, surface.named.index != null)}</p>
+                  <p className="mt-2 text-sm text-muted-foreground">{namedIn(surface.named.numerator, surface.named.denominator)}</p>
                 )}
               </>
             ) : (

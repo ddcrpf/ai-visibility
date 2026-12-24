@@ -193,6 +193,25 @@ describe("dashboard honesty", () => {
     expect(screen.getByRole("row", { name: /Northstar/ })).not.toHaveTextContent("50%")
   })
 
+  it("shows the raw named count when it differs from the need-weighted named score", () => {
+    renderReport(payload({
+      brand: "Northstar",
+      targets: [target("openai-web-search", {
+        planned: 24, observed: 24,
+        brandInclusion: metric(20, 24),
+        competitorInclusion: { c1: metric(18, 24) },
+        brandIndex: { named: index(0.5, 24), recommended: index(0.25, 24) },
+        brandRecommended: metric(6, 24),
+      })],
+      overall: { brandInclusion: metric(20, 24), includedTargets: ["openai-web-search"] },
+    }))
+
+    expect(screen.getAllByText("Named in 12 of 24 answers").length).toBeGreaterThan(0)
+    expect(screen.queryByText(/Named in .*need-weighted/)).not.toBeInTheDocument()
+    expect(screen.getByRole("row", { name: /Northstar/ })).toHaveTextContent("83%")
+    expect(screen.getAllByText(/weights each need equally/).length).toBeGreaterThan(0)
+  })
+
   it("shows the real brand on the coverage chart and never Sample Brand", () => {
     const report = projectSnapshot(payload({
       targets: [target("openai-web-search", { brandIndex: { named: index(0.5, 24) } })],

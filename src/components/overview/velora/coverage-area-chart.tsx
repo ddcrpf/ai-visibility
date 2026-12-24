@@ -15,7 +15,7 @@ export function CoverageAreaChart({ report }: { report: VisibilityReport }) {
   const current = report.competitors.find((competitor) => competitor.isCurrentBrand)?.brand ?? report.brandName
   const others = report.competitors.filter((competitor) => !competitor.isCurrentBrand)
   const leader = [...others].sort((a, b) => (b.coverage ?? -1) - (a.coverage ?? -1))[0]?.brand
-  const challenger = [...others].sort((a, b) => Math.abs((a.coverage ?? 0) - (report.score ?? 0)) - Math.abs((b.coverage ?? 0) - (report.score ?? 0)))[0]?.brand
+  const challenger = [...others].sort((a, b) => Math.abs((a.coverage ?? 0) - (report.namedScore ?? 0)) - Math.abs((b.coverage ?? 0) - (report.namedScore ?? 0)))[0]?.brand
   const data = report.trend.map((point) => ({
     date: point.date,
     current: point.series[current],

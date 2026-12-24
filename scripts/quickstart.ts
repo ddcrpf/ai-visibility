@@ -84,6 +84,7 @@ async function main(): Promise<number> {
       await store.save({
         runId, name: config.name, status: "running", dryRun, estimate: estimateStudy(config, process.env, capUsd),
         spentUsd: prior?.spentUsd ?? 0, spendCapUsd: capUsd, results: prior?.results ?? [],
+        brandId: config.brand.id, brandName: config.brand.name,
       })
     }
     report = await executeStudy(config, {
@@ -97,6 +98,7 @@ async function main(): Promise<number> {
     await store.close()
   }
   if (!process.env.DATABASE_URL) output.write("No DATABASE_URL: results were not stored.\n")
+  else output.write("Open the local results page: http://127.0.0.1:3000/quickstart\n")
   output.write(`Status: ${report.status}. Spent $${report.spentUsd.toFixed(4)}. ${report.results.length} result(s).\n`)
   for (const row of report.results) {
     const labels = row.labels?.entities.map((entity) => `${entity.id}:${entity.recommended}/${entity.condition ?? "n/a"}`).join(" ") ?? row.error ?? ""

@@ -19,23 +19,60 @@ export interface ReportScope {
 
 /** How often labelled discovery answers recommend the brand, as opposed to only naming it. */
 export interface RecommendedSummary {
-  score: number
+  /** Need-weighted score in 0–100. Null when the score could not be calculated. */
+  score: number | null
   range: { low: number; high: number } | null
   answers: number
+  /** Answers that recommended the brand. */
+  numerator: number
+  /** Decided answers behind the count. */
+  denominator: number
+  /** Need-weighted index in 0–1, when the snapshot stored brandIndex. */
+  index?: number | null
+  decided?: number
+  undecided?: number
+  labelled?: number
+  totalAnswers?: number
+}
+
+export interface NamedSummary {
+  score: number | null
+  range: { low: number; high: number } | null
+  answers: number
+  numerator: number
+  denominator: number
+  index?: number | null
+}
+
+export interface AssistantHeadline {
+  targetKey: string
+  label: string
+  fake: boolean
+  status: "published" | "insufficient-coverage" | "failed" | "unavailable"
+  planned: number
+  observed: number
+  failed: number
+  recommended: RecommendedSummary | null
+  named: NamedSummary | null
+  labelledAnswers: number
+  totalAnswers: number
 }
 
 export interface SurfaceSummary {
-  id: SurfaceId
+  id: string
   label: string
   score: number | null
   /** 95% range of the score in percent, from its answer counts; absent on sample data. */
   range?: { low: number; high: number } | null
   /** Absent when the answers behind this score were not labelled. */
   recommended?: RecommendedSummary
+  named?: NamedSummary
   scoreChange: number | null
   mentions: number
   availability: "available" | "unavailable"
   explanation?: string
+  status?: AssistantHeadline["status"]
+  fake?: boolean
 }
 
 export interface CompetitorSummary {
@@ -97,6 +134,7 @@ export interface CitySummary {
   range?: { low: number; high: number } | null
   /** Absent when the answers behind this score were not labelled. */
   recommended?: RecommendedSummary
+  named?: NamedSummary
   answers: number
   competitors: Array<{ name: string; coverage: number }>
   /** Businesses the answers named that the study does not configure, with the number of answers naming each. */
@@ -148,6 +186,15 @@ export interface VisibilityReport {
   takeaway: string
   explanation: string
   scopeLocked?: boolean
+  /** True only for the fixture behind APP_SAMPLE_REPORT. */
+  sample?: boolean
+  /** Recommended is the headline. Named is never shown under a recommended heading. */
+  recommendedMeasured: boolean
+  namedScore: number | null
+  assistants: AssistantHeadline[]
+  labelledAnswers: { labelled: number; total: number } | null
+  rivalMeasure: "named"
+  judgeHelp?: string
   metrics: {
     mentions: number | null
     mentionChange: number | null
@@ -159,6 +206,7 @@ export interface VisibilityReport {
   trend: Array<{ date: string; series: Record<string, number> }>
   surfaces: SurfaceSummary[]
   competitors: CompetitorSummary[]
+  rivalMeasureLabel: string
   outcomes: IntentOutcome[]
   citations: CitationSummary[]
   sources: SourceSummary[]

@@ -10,11 +10,13 @@ describe("overview summary", () => {
   it("shows the calibrated estimate and rapid-run scope without internal methodology", () => {
     render(<VisibilitySummary report={rapidReportFixture} />)
 
-    expect(screen.getByText("67")).toBeVisible()
+    expect(screen.getByText("Recommended: not measured yet")).toBeVisible()
+    expect(screen.getByText("This is a sample, not a measurement.")).toBeVisible()
     expect(screen.getByText("API-backed estimate")).toBeVisible()
     expect(screen.getByText("20 questions")).toBeVisible()
     expect(screen.getByText("Rapid run")).toBeVisible()
     expect(screen.queryByText(/consumer sampling|internal stage|raw prompt/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/points since/)).not.toBeInTheDocument()
   })
 
   it("renders useful metrics and named surface values", () => {
@@ -28,8 +30,9 @@ describe("overview summary", () => {
     expect(screen.getByText("43")).toBeVisible()
     expect(screen.getByRole("img", { name: "Brand mentions relative to market leader: 43 of 58" })).toBeVisible()
     expect(screen.getByRole("img", { name: /Share of voice composition.*Sample Brand 18.6 percent/i })).toBeVisible()
-    expect(screen.getByLabelText("ChatGPT visibility 72 out of 100")).toBeVisible()
-    expect(screen.getByLabelText("Claude visibility 66 out of 100")).toBeVisible()
+    expect(screen.getAllByText("Recommended: not measured yet").length).toBeGreaterThan(0)
+    expect(screen.getByText("Named in 14 of 20 answers")).toBeVisible()
+    expect(screen.getByText("Named in 13 of 20 answers")).toBeVisible()
     expect(screen.getByLabelText("ChatGPT logo")).toBeVisible()
     expect(screen.getByLabelText("Google AI Overviews logo")).toBeVisible()
   })

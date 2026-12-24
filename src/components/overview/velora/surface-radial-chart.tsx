@@ -12,16 +12,16 @@ const chartConfig = { score: { label: "Visibility" } } satisfies ChartConfig
 
 export function SurfaceRadialChart({ surfaces }: { surfaces: SurfaceSummary[] }) {
   const available = surfaces
-    .filter((surface): surface is SurfaceSummary & { score: number } => surface.availability === "available" && surface.score !== null)
-    .map((surface, index) => ({ ...surface, fill: colors[index % colors.length] }))
-  const unavailable = surfaces.filter((surface) => surface.availability === "unavailable")
-  const summary = `AI surface comparison: ${available.map((surface) => `${surface.label} ${surface.score}`).join(", ")}`
+    .filter((surface) => surface.availability === "available" && surface.recommended)
+    .map((surface, index) => ({ ...surface, score: surface.recommended!.score, fill: colors[index % colors.length] }))
+  const unavailable = surfaces.filter((surface) => surface.availability === "unavailable" || !surface.recommended)
+  const summary = `AI surface comparison: ${available.map((surface) => `${surface.label} recommended ${surface.score}`).join(", ")}`
 
   return (
     <section className="min-w-0 rounded-2xl border bg-card p-5 shadow-[0_14px_40px_-32px_rgba(79,70,229,0.5)]">
       <div>
-        <h2 className="font-semibold">Visibility by AI surface</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Each ring uses the same 0–100 scale.</p>
+        <h2 className="font-semibold">Recommended by assistant</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Each ring is the recommended score. Named is not charted here.</p>
       </div>
       <div aria-label={summary} className="relative mx-auto mt-4 max-w-72" role="img">
         <ChartContainer className="aspect-square" config={chartConfig}>
@@ -54,7 +54,7 @@ export function SurfaceRadialChart({ surfaces }: { surfaces: SurfaceSummary[] })
       </div>
       {unavailable.map((surface) => (
         <p className="mt-3 rounded-xl bg-muted px-3 py-2 text-sm text-muted-foreground" key={surface.id}>
-          {surface.explanation}
+          {surface.explanation ?? `${surface.label}: Recommended: not measured yet`}
         </p>
       ))}
     </section>

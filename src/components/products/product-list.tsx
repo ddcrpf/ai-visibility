@@ -18,19 +18,34 @@ type Product = {
 type ProductListProps = {
   products: Product[]
   plan: "starter" | "pro" | "agency" | "enterprise"
+  brandName?: string | null
+  namedScore?: number | null
+  sample?: boolean
 }
 
-export function ProductList({ products, plan }: ProductListProps) {
+export function ProductList({ products, plan, brandName, namedScore, sample = false }: ProductListProps) {
+  const title = brandName?.trim() || "No brand yet"
   return (
     <div className="space-y-5">
       <Card>
         <CardHeader>
-          <CardTitle>Sample Brand</CardTitle>
-          <CardDescription>Parent brand visibility report</CardDescription>
-          <CardAction><Badge variant="secondary">67 visibility</Badge></CardAction>
+          <CardTitle>{title}</CardTitle>
+          <CardDescription>{sample ? "Sample report, not a measurement." : brandName ? "Parent brand visibility report" : "Start a report to measure a brand."}</CardDescription>
+          <CardAction>
+            <span className="flex items-center gap-2">
+              {sample && <Badge variant="outline">Sample</Badge>}
+              {namedScore !== null && namedScore !== undefined && (
+                <Badge variant="secondary">{namedScore} named</Badge>
+              )}
+            </span>
+          </CardAction>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">Your brand-level report remains active across 3 AI surfaces.</p>
+          <p className="text-sm text-muted-foreground">
+            {brandName
+              ? "Your brand-level report stays available after a measurement run."
+              : "No brand is stored in this workspace yet."}
+          </p>
           <Button size="sm" variant="outline">View brand report</Button>
         </CardContent>
       </Card>

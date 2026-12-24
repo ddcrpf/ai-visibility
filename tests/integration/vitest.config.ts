@@ -17,6 +17,7 @@ export default defineConfig({
       "tests/integration/worker-slots.test.ts",
       "tests/integration/tracking-schedule.test.ts",
       "tests/integration/question-library.test.ts",
+      "tests/integration/quickstart-updated-at.test.ts",
     ],
     testTimeout: 120_000,
   },

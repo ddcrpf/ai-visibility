@@ -1,9 +1,8 @@
 import type { PositioningEntry } from "@/server/measurement/analysis/scoring"
 
 import { cityName } from "./city-projection"
+import { targetLabel } from "./target-labels"
 import type { PositioningAnswer, PositioningSummary, SupportingPage } from "./types"
-
-const SURFACE_NAMES: Record<string, string> = { "openai-web-search": "ChatGPT", "anthropic-web-search": "Claude" }
 const MAX_ASPECTS = 3
 
 function sourcePage(url: string): SupportingPage[] {
@@ -28,7 +27,7 @@ function answerOf(entry: PositioningEntry): PositioningAnswer {
   return {
     id: entry.taskId,
     question: entry.question,
-    surface: SURFACE_NAMES[entry.targetKey] ?? entry.targetKey,
+    surface: targetLabel(entry.targetKey),
     verdict: verdictOf(entry),
     quotes: entry.quotes.map((quote) => ({ text: quote.text, sources: quote.links.flatMap(sourcePage) })),
   }

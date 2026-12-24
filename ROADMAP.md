@@ -2,6 +2,10 @@
 
 The measurement loop, the codebook judge, the quickstart, and the collectors below are in the repository. These are the next pieces, not commitments with dates.
 
+## Known limit: two processes resuming the same quickstart run
+
+Two CLI processes can resume the same run at once. Each can repeat paid collection, and the last save replaces the stored answers. Do not start a second resume of a run that is already running.
+
 ## MCP server
 
 A small MCP server that can start a dry run, read a stored quickstart result, and explain a label, so an editor can ask "what did the last Mumbai run recommend?" without a hosted account.

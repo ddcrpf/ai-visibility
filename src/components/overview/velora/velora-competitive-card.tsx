@@ -21,7 +21,7 @@ export function VeloraCompetitiveCard({ report }: { report: VisibilityReport }) 
       <div className="mt-6 min-w-0 overflow-hidden rounded-xl border">
         <Table>
           <TableHeader>
-            <TableRow><TableHead>Rank</TableHead><TableHead>Brand</TableHead><TableHead>Coverage</TableHead><TableHead>Sentiment</TableHead><TableHead>Mentions</TableHead><TableHead>Share</TableHead></TableRow>
+            <TableRow><TableHead>Rank</TableHead><TableHead>Brand</TableHead><TableHead>Named</TableHead><TableHead>Sentiment</TableHead><TableHead>Mentions</TableHead><TableHead>Share</TableHead></TableRow>
           </TableHeader>
           <TableBody>
             {report.competitors.map((competitor) => (

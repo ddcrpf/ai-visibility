@@ -1,9 +1,10 @@
-import type { SurfaceId } from "@/features/reporting/types"
-
-export const surfaceLogos: Record<SurfaceId, string> = {
+export const surfaceLogos: Record<string, string> = {
   chatgpt: "/brand-assets/chatgpt.png",
   "google-ai-overviews": "/brand-assets/gemini.webp",
   claude: "/brand-assets/claude.webp",
+  "openai-web-search": "/brand-assets/chatgpt.png",
+  "anthropic-web-search": "/brand-assets/claude.webp",
+  "gemini-google-search": "/brand-assets/gemini.webp",
 }
 
 const brandLogos: Record<string, string> = {

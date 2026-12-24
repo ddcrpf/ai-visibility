@@ -38,8 +38,9 @@ describe("example study overview", () => {
     expect(screen.getByRole("heading", { name: "AI visibility overview" })).toBeVisible()
     expect(screen.getByText("Example study")).toBeVisible()
     expect(screen.getByText("API-backed estimate")).toBeVisible()
-    expect(screen.getByRole("img", { name: "Overall visibility score: 67 out of 100" })).toBeVisible()
-    expect(screen.getByRole("img", { name: /AI surface comparison.*ChatGPT 72.*Google AI Overviews 61.*Claude 66/i })).toBeVisible()
+    expect(screen.getByRole("img", { name: "Recommended score: not measured yet" })).toBeVisible()
+    expect(screen.getByRole("img", { name: /AI surface comparison/i })).toBeVisible()
+    expect(screen.getAllByText(/Recommended: not measured yet/).length).toBeGreaterThan(0)
     expect(screen.getByRole("img", { name: /Share of voice comparison.*Sample Brand 18.6 percent/i })).toBeVisible()
     expect(screen.getByRole("img", { name: /Source citation map.*Owned content 14 citations/i })).toBeVisible()
   })
@@ -57,8 +58,8 @@ describe("example study overview", () => {
     render(<VeloraOverview report={report} />)
 
     expect(screen.getByText("Claude was unavailable for this run.")).toBeVisible()
-    expect(screen.getByText("2 available surfaces")).toBeInTheDocument()
-    expect(screen.getByRole("img", { name: /AI surface comparison.*ChatGPT 72.*Google AI Overviews 61/i })).toBeVisible()
+    expect(screen.getByText("0 available surfaces")).toBeInTheDocument()
+    expect(screen.getByRole("img", { name: /AI surface comparison/i })).toBeVisible()
   })
 
 })

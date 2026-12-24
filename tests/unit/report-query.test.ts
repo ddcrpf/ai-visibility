@@ -30,7 +30,7 @@ describe("visibility report query", () => {
     const report = await getVisibilityReport(defaultReportFilters, identity, run)
 
     expect(report?.brandName).toBe("Acme")
-    expect(report?.takeaway).toContain("API-backed estimate")
+    expect(report?.takeaway).toContain("Recommended: not measured yet")
   })
 
   it("labels a scheduled run as tracked and compares it with the previous comparable snapshot", async () => {
@@ -41,7 +41,7 @@ describe("visibility report query", () => {
       payload: latest, previous, tracked: true, definition: { competitors: [] },
     }))
 
-    expect(report).toMatchObject({ kind: "scheduled", score: 60, scoreChange: 20, metrics: { mentions: 6, mentionChange: 2 } })
+    expect(report).toMatchObject({ kind: "scheduled", score: null, namedScore: 60, scoreChange: null, metrics: { mentions: 6, mentionChange: 2 } })
   })
 
   it("shows no change without a previous comparable snapshot", async () => {

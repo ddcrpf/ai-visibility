@@ -11,7 +11,7 @@ describe("competitive analytics", () => {
   it("exposes the current values and chart scale to assistive technology", () => {
     render(<CoverageChart report={rapidReportFixture} />)
 
-    expect(screen.getByText("Coverage scale: 0 to 100")).toBeVisible()
+    expect(screen.getByText("Named coverage scale: 0 to 100")).toBeVisible()
     expect(screen.getByRole("img", { name: /Sample Brand 67 percent/i })).toBeVisible()
   })
 

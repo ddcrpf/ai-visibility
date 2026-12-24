@@ -8,6 +8,7 @@ import { projectCities } from "./city-projection"
 import {
   JUDGE_OFF_HELP,
   NEED_WEIGHT_NOTE,
+  NO_CLEAR_ANSWERS,
   OLD_SNAPSHOT_NO_INDEX,
   SCORE_UNAVAILABLE,
   SMALL_COUNT,
@@ -266,6 +267,7 @@ function recommendedHeadlineScore(assistants: AssistantHeadline[]): number | nul
 function describeAssistantRecommended(assistant: AssistantHeadline): string {
   const recommended = assistant.recommended
   if (!recommended) return `${assistant.label}: Recommended: not measured yet`
+  if (recommended.denominator === 0) return `${assistant.label}: ${NO_CLEAR_ANSWERS}`
   const count = `Recommended in ${recommended.numerator} of ${recommended.denominator} answers`
   if (recommended.score === null) return `${assistant.label}: ${SCORE_UNAVAILABLE}. ${count}`
   if (recommended.denominator < SMALL_COUNT) return `${assistant.label}: ${count}`

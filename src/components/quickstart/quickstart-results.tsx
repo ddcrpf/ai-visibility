@@ -6,9 +6,11 @@ import type { QuickstartRunView } from "@/server/measurement/quickstart/read-res
 
 export function QuickstartResults({
   databaseConfigured,
+  databaseError = false,
   run,
 }: {
   databaseConfigured: boolean
+  databaseError?: boolean
   run: QuickstartRunView | null
 }) {
   return (
@@ -20,7 +22,9 @@ export function QuickstartResults({
           This page is local only. Counts are shown as counts. {JUDGE_UNCHECKED}
         </p>
       </div>
-      {!databaseConfigured ? (
+      {databaseError ? (
+        <p>Couldn&apos;t connect to the database. Check that Postgres is running and that DATABASE_URL points at that database.</p>
+      ) : !databaseConfigured ? (
         <p>No DATABASE_URL is set, so no quickstart results were stored. Start local Postgres and run the quickstart again.</p>
       ) : !run ? (
         <p>No quickstart run is stored yet. Run <code>npm run quickstart -- --dry-run</code> against this database.</p>

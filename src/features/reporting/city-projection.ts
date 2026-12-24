@@ -13,9 +13,9 @@ function percent(metric: Metric): number | null {
 }
 
 /** The recommended rate of a metric over labelled answers; undefined when nothing was labelled. */
-export function recommendedSummary(metric: Metric | undefined): { recommended: { score: number; range: ReturnType<typeof wilsonRange>; answers: number; numerator: number; denominator: number } } | undefined {
-  const score = metric ? percent(metric) : null
-  return metric && score !== null ? { recommended: { score, range: wilsonRange(metric), answers: metric.denominator, numerator: metric.numerator, denominator: metric.denominator } } : undefined
+export function recommendedSummary(metric: Metric | undefined): { recommended: { score: number | null; range: ReturnType<typeof wilsonRange>; answers: number; numerator: number; denominator: number } } | undefined {
+  if (!metric) return undefined
+  return { recommended: { score: percent(metric), range: wilsonRange(metric), answers: metric.denominator, numerator: metric.numerator, denominator: metric.denominator } }
 }
 
 export function cityName(id: string): string {

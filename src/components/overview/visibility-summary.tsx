@@ -8,6 +8,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/componen
 import {
   JUDGE_UNCHECKED,
   NEED_WEIGHT_NOTE,
+  NO_CLEAR_ANSWERS,
   RANGE_EXPLANATION,
   SCORE_UNAVAILABLE,
   SMALL_COUNT,
@@ -100,7 +101,9 @@ function RecommendedBlock({ recommended, named, showScore }: { recommended: Reco
   return (
     <div>
       <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Recommended</p>
-      {recommended.score === null ? (
+      {recommended.denominator === 0 ? (
+        <p className="text-xl font-semibold tracking-tight">{NO_CLEAR_ANSWERS}</p>
+      ) : recommended.score === null ? (
         <p className="text-xl font-semibold tracking-tight">{SCORE_UNAVAILABLE}</p>
       ) : showScore ? (
         <div className="flex items-end gap-3">
@@ -108,7 +111,9 @@ function RecommendedBlock({ recommended, named, showScore }: { recommended: Reco
           <span className="mb-2 text-lg text-muted-foreground">/ 100</span>
         </div>
       ) : null}
-      <p className="mt-2 text-lg font-medium">{recommendedIn(recommended.numerator, recommended.denominator)}</p>
+      {recommended.denominator > 0 && (
+        <p className="mt-2 text-lg font-medium">{recommendedIn(recommended.numerator, recommended.denominator)}</p>
+      )}
       {showScore && recommended.range && (
         <p className="mt-2 text-sm text-muted-foreground">Simulated range {recommended.range.low} to {recommended.range.high}</p>
       )}
@@ -138,12 +143,16 @@ function AssistantScores({ assistants }: { assistants: AssistantHeadline[] }) {
           <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">{assistant.label}</p>
           {assistant.recommended ? (
             <>
-              {assistant.recommended.score === null ? (
+              {assistant.recommended.denominator === 0 ? (
+                <p className="text-sm font-medium">{NO_CLEAR_ANSWERS}</p>
+              ) : assistant.recommended.score === null ? (
                 <p className="text-sm font-medium">{SCORE_UNAVAILABLE}</p>
               ) : assistant.recommended.denominator >= SMALL_COUNT ? (
                 <p className="text-2xl font-semibold tabular-nums">Recommended score {assistant.recommended.score}</p>
               ) : null}
-              <p className="text-sm font-medium">{recommendedIn(assistant.recommended.numerator, assistant.recommended.denominator)}</p>
+              {assistant.recommended.denominator > 0 && (
+                <p className="text-sm font-medium">{recommendedIn(assistant.recommended.numerator, assistant.recommended.denominator)}</p>
+              )}
               {assistant.recommended.score !== null && assistant.recommended.denominator >= SMALL_COUNT && assistant.recommended.range && (
                 <p className="text-sm text-muted-foreground">
                   Simulated range {assistant.recommended.range.low} to {assistant.recommended.range.high}

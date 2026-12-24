@@ -181,4 +181,26 @@ describe("recommended counts a person sees", () => {
     expect(screen.getByText(/APP_JUDGE_ENABLED=true/)).toBeVisible()
     expect(screen.queryByText(/Recommended in \d+ of \d+ answers/)).not.toBeInTheDocument()
   })
+
+  it("says there are no clear answers yet when every labelled answer is unclear", () => {
+    renderReport(payload({
+      targets: [target("openai-web-search", {
+        brandInclusion: metric(4, 12),
+        brandIndex: { named: index(0.3, 12, 4), recommended: index(null, 0, 0, 12) },
+        brandRecommended: metric(0, 0),
+      })],
+      overall: { brandInclusion: metric(4, 12), includedTargets: ["openai-web-search"] },
+      cities: [{
+        city: "mumbai", observed: 12, brandInclusion: metric(4, 12), competitorInclusion: { c1: metric(3, 12) },
+        brandRecommended: metric(0, 0), citationPresence: metric(1, 12), shareOfVoice: metric(1, 2), topDomains: [],
+      }],
+    }))
+
+    expect(screen.getAllByText("Recommended: no clear answers yet").length).toBeGreaterThan(0)
+    expect(screen.getByRole("region", { name: "Mumbai" })).toHaveTextContent("Recommended: no clear answers yet")
+    expect(screen.getByText(/12 labelled answers were unclear and left out of the count/)).toBeVisible()
+    expect(screen.queryByText(/Recommended in 0 of 0 answers/)).not.toBeInTheDocument()
+    expect(screen.queryByText("0 of 0")).not.toBeInTheDocument()
+    expect(screen.queryByText(/score not available/)).not.toBeInTheDocument()
+  })
 })

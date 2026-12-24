@@ -1,5 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { absentIn, namedIn, recommendedIn } from "@/features/reporting/headline-copy"
+import { absentIn, namedIn, recommendedIn, recommendedTableCount } from "@/features/reporting/headline-copy"
 import { surfaceStanding } from "@/features/reporting/recommendation-status"
 import type { SurfaceSummary } from "@/features/reporting/types"
 
@@ -20,7 +20,7 @@ export function RecommendationStatus({ surfaces }: { surfaces: SurfaceSummary[] 
           {rows.map((row) => (
             <li key={row.id} className="rounded-lg border p-3 text-sm">
               <p className="font-medium">{row.label}</p>
-              <p className="mt-1">Recommended: {row.recommendedNumerator === null || row.labelledAnswers === null ? "Not labelled" : recommendedIn(row.recommendedNumerator, row.labelledAnswers).replace("Recommended in ", "")}</p>
+              <p className="mt-1">Recommended: {row.recommendedNumerator === null || row.labelledAnswers === null ? "Not labelled" : row.labelledAnswers === 0 ? recommendedTableCount(row.recommendedNumerator, row.labelledAnswers) : recommendedIn(row.recommendedNumerator, row.labelledAnswers).replace("Recommended in ", "")}</p>
               <p>Named: {row.namedNumerator === null || row.namedDenominator === null ? "—" : namedIn(row.namedNumerator, row.namedDenominator).replace("Named in ", "")}</p>
               <p>Absent: {row.namedNumerator === null || row.namedDenominator === null ? "—" : absentIn(row.namedNumerator, row.namedDenominator).replace("Absent in ", "")}</p>
             </li>
@@ -40,7 +40,7 @@ export function RecommendationStatus({ surfaces }: { surfaces: SurfaceSummary[] 
               <tr key={row.id} className="border-b last:border-0">
                 <th className="py-3 pr-4 text-left font-medium">{row.label}</th>
                 <td className="py-3 pr-4 tabular-nums">
-                  {row.recommendedNumerator === null || row.labelledAnswers === null ? "Not labelled" : `${row.recommendedNumerator} of ${row.labelledAnswers}`}
+                  {row.recommendedNumerator === null || row.labelledAnswers === null ? "Not labelled" : recommendedTableCount(row.recommendedNumerator, row.labelledAnswers)}
                 </td>
                 <td className="py-3 pr-4 tabular-nums">{row.namedNumerator === null || row.namedDenominator === null ? "—" : `${row.namedNumerator} of ${row.namedDenominator}`}</td>
                 <td className="py-3 tabular-nums">{row.namedNumerator === null || row.namedDenominator === null ? "—" : `${row.namedDenominator - row.namedNumerator} of ${row.namedDenominator}`}</td>

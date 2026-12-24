@@ -163,7 +163,7 @@ npm run lint
 
 [`CONTRIBUTING.md`](CONTRIBUTING.md) covers a new collector and a new judge eval. [`ROADMAP.md`](ROADMAP.md) is the unfinished work. [`docs/good-first-issues.md`](docs/good-first-issues.md) lists ten small issues. [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) is the community standard.
 
-Tests do not call paid APIs. CI runs lint, typecheck, and the unit tests.
+Tests do not call paid APIs. CI runs lint, typecheck, the unit tests, and a Compose dry run of the local results page.
 
 ## License
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { summarizeQuickstart } from "@/features/quickstart/summarize"
-import { localQuickstartAllowed } from "@/server/measurement/quickstart/read-results"
+import { loadQuickstartPage, localQuickstartAllowed, readLatestQuickstartRun } from "@/server/measurement/quickstart/read-results"
 import type { QuickstartRunView } from "@/server/measurement/quickstart/read-results"
 
 const dryRun: QuickstartRunView = {
@@ -50,5 +50,27 @@ describe("quickstart results", () => {
     expect(localQuickstartAllowed({ APP_LOCAL_QUICKSTART: "true" }, "localhost:3000")).toBe(true)
     expect(localQuickstartAllowed({ APP_LOCAL_QUICKSTART: "true" }, "example.com")).toBe(false)
     expect(localQuickstartAllowed({}, "127.0.0.1:3000")).toBe(false)
+  })
+
+  it("keeps an empty page when the database answers and no run is stored", async () => {
+    await expect(loadQuickstartPage("postgresql://answerledger:answerledger@127.0.0.1:5432/answerledger", async () => null)).resolves.toEqual({
+      databaseConfigured: true,
+      databaseError: false,
+      run: null,
+    })
+  })
+
+  it("reports a database error when the read fails, without treating it as an empty run", async () => {
+    await expect(loadQuickstartPage("postgresql://answerledger:secret-password@127.0.0.1:1/answerledger", async () => {
+      throw new Error("connect ECONNREFUSED postgresql://answerledger:secret-password@127.0.0.1:1/answerledger")
+    })).resolves.toEqual({
+      databaseConfigured: true,
+      databaseError: true,
+      run: null,
+    })
+  })
+
+  it("throws when Postgres cannot be reached", async () => {
+    await expect(readLatestQuickstartRun("postgresql://answerledger:secret-password@127.0.0.1:1/answerledger")).rejects.toThrow()
   })
 })

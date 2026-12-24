@@ -39,5 +39,18 @@ describe("quickstart results page", () => {
     render(<QuickstartResults databaseConfigured run={null} />)
 
     expect(screen.getByText(/No quickstart run is stored yet/)).toBeVisible()
+    expect(screen.queryByText(/Couldn't connect to the database/)).not.toBeInTheDocument()
+  })
+
+  it("says the database could not be reached, without showing the connection string", () => {
+    render(<QuickstartResults databaseConfigured databaseError run={null} />)
+
+    expect(screen.getByText(/Couldn't connect to the database/)).toBeVisible()
+    expect(screen.getByText(/Postgres is running/)).toBeVisible()
+    expect(screen.getByText(/DATABASE_URL/)).toBeVisible()
+    expect(screen.queryByText(/No quickstart run is stored yet/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/postgresql:\/\//)).not.toBeInTheDocument()
+    expect(screen.queryByText(/answerledger:answerledger/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/secret-password/)).not.toBeInTheDocument()
   })
 })

@@ -53,4 +53,13 @@ describe("projectSnapshot cities", () => {
   it("has no city breakdown for reports without cities", () => {
     expect(projectSnapshot(payload(), defaultReportFilters, names).cities).toEqual([])
   })
+
+  it("keeps a labelled city whose answers were all unclear", () => {
+    const unclear = { ...city("mumbai", [1, 4], [0, 4]), brandRecommended: metric(0, 0) }
+    expect(projectSnapshot(payload({ cities: [unclear] }), defaultReportFilters, names).cities?.[0].recommended).toMatchObject({
+      numerator: 0,
+      denominator: 0,
+      score: null,
+    })
+  })
 })

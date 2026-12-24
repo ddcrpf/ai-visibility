@@ -38,7 +38,7 @@ export function SurfaceBreakdown({ surfaces }: { surfaces: SurfaceSummary[] }) {
             </div>
             {surface.availability === "available" ? (
               <>
-                {surface.recommended?.score === null && (
+                {surface.recommended?.score === null && surface.recommended.denominator > 0 && (
                   <p className="text-sm">{SCORE_UNAVAILABLE}</p>
                 )}
                 {surface.recommended && surface.recommended.score !== null && surface.recommended.denominator >= SMALL_COUNT && (

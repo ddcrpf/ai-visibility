@@ -16,11 +16,20 @@ export const OLD_SNAPSHOT_NO_INDEX =
 export const SCORE_UNAVAILABLE =
   "Recommended: score not available, some questions have no decided answer yet"
 
+export const NO_CLEAR_ANSWERS =
+  "Recommended: no clear answers yet"
+
 export const NEED_WEIGHT_NOTE =
   "The score weights each need equally, so it can differ from the raw share of answers."
 
 export function recommendedIn(numerator: number, denominator: number): string {
+  if (denominator === 0) return NO_CLEAR_ANSWERS
   return `Recommended in ${numerator} of ${denominator} answers`
+}
+
+export function recommendedTableCount(numerator: number, denominator: number): string {
+  if (denominator === 0) return NO_CLEAR_ANSWERS
+  return `${numerator} of ${denominator}`
 }
 
 export function namedIn(numerator: number, denominator: number): string {

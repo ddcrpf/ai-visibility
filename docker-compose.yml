@@ -26,12 +26,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     environment:
-      # Via the published host port so the demo still runs where container-bridge
-      # forwarding is blocked. `postgres` is the same database.
-      DATABASE_URL: postgresql://answerledger:answerledger@host.docker.internal:5432/answerledger
+      DATABASE_URL: postgresql://answerledger:answerledger@postgres:5432/answerledger
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       APP_OPENAI_MODEL: ${APP_OPENAI_MODEL:-gpt-6.1-sol}
       SPEND_CAP_USD: ${SPEND_CAP_USD:-2}
@@ -45,13 +41,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:3000:3000"
     environment:
-      # Same route as the answerledger service: the published host port.
-      DATABASE_URL: postgresql://answerledger:answerledger@host.docker.internal:5432/answerledger
+      DATABASE_URL: postgresql://answerledger:answerledger@postgres:5432/answerledger
       APP_LOCAL_QUICKSTART: "true"
     command: ["npx", "next", "dev", "--hostname", "0.0.0.0", "--port", "3000"]
 

@@ -92,6 +92,24 @@ export async function readLatestQuickstartRun(connectionString: string): Promise
   }
 }
 
+export type QuickstartPageData = {
+  databaseConfigured: boolean
+  databaseError: boolean
+  run: QuickstartRunView | null
+}
+
+export async function loadQuickstartPage(
+  databaseUrl: string | undefined,
+  read: (connectionString: string) => Promise<QuickstartRunView | null> = readLatestQuickstartRun,
+): Promise<QuickstartPageData> {
+  if (!databaseUrl) return { databaseConfigured: false, databaseError: false, run: null }
+  try {
+    return { databaseConfigured: true, databaseError: false, run: await read(databaseUrl) }
+  } catch {
+    return { databaseConfigured: true, databaseError: true, run: null }
+  }
+}
+
 export function localQuickstartAllowed(env: Record<string, string | undefined>, host: string | null): boolean {
   if (env.APP_LOCAL_QUICKSTART !== "true") return false
   if (!host) return false

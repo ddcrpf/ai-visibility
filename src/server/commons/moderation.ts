@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { questionById } from "./catalog"
-import { normalizeAnswer } from "./privacy"
-import type { QuestionSpec, StoredAnswer } from "./types"
+import { hashAnswer } from "./answer-hash"
+import type { QuestionSpec } from "./types"
 import { MIN_ANSWER_CHARS } from "./types"
 
 export type ModerationDecision = {
@@ -21,28 +21,14 @@ function fitsQuestion(answer: string, question: QuestionSpec, cityName: string):
   return question.fitHints.some((hint) => text.includes(hint.toLowerCase()))
 }
 
-function isSeedRow(row: StoredAnswer): boolean {
-  return row.id.startsWith("example-sunscreen-") || row.id.startsWith("example-cafe-")
-}
-
-function nearDuplicate(answer: string, existing: readonly StoredAnswer[], sampleAnswer: string | null): boolean {
-  const needle = normalizeAnswer(answer)
-  if (sampleAnswer && needle === normalizeAnswer(sampleAnswer)) return false
-  return existing.some((row) => !isSeedRow(row) && normalizeAnswer(row.answerText) === needle)
-}
-
-function submissionBurst(existing: readonly StoredAnswer[], questionId: string, cityId: string, day: string): boolean {
-  const sameDay = existing.filter((row) => !isSeedRow(row) && row.questionId === questionId && row.cityId === cityId && row.answeredOn === day)
-  return sameDay.length >= 12
-}
-
 export function moderateSubmission(input: {
   answerText: string
   questionId: string
   cityId: string
   cityName: string
   answeredOn: string
-  existing: readonly StoredAnswer[]
+  duplicate: boolean
+  dayCount: number
 }): ModerationDecision {
   const question = questionById(input.questionId)
   if (!question) return { status: "held", reason: "unknown-question", unknownBrandsPending: false, reviewFlag: null }
@@ -53,10 +39,12 @@ export function moderateSubmission(input: {
     return { status: "held", reason: "does-not-fit", unknownBrandsPending: false, reviewFlag: null }
   }
   const samples = JSON.parse(readFileSync(join(process.cwd(), "data/commons/sample-answers.json"), "utf8")) as Record<string, string>
-  if (nearDuplicate(input.answerText, input.existing, samples[input.questionId] ?? null)) {
+  const sample = samples[input.questionId] ?? null
+  const sameAsSample = Boolean(sample && hashAnswer(input.answerText) === hashAnswer(sample))
+  if (input.duplicate && !sameAsSample) {
     return { status: "held", reason: "near-duplicate", unknownBrandsPending: false, reviewFlag: null }
   }
-  const reviewFlag = submissionBurst(input.existing, input.questionId, input.cityId, input.answeredOn) ? "submission-burst" : null
+  const reviewFlag = input.dayCount >= 12 ? "submission-burst" : null
   return { status: "accepted", reason: null, unknownBrandsPending: false, reviewFlag }
 }
 

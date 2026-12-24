@@ -15,15 +15,29 @@ export function enoughToCompare(answerCount: number): boolean {
   return sampleBand(answerCount) !== "hidden"
 }
 
-/** A pick is in the minority only when fewer than half of the other answers named it as the top pick. */
-export const MINORITY_CUTOFF = 0.5
+/** Below 40% is a surprise. 40% to 60% is about half. Above 60% is most. */
+export const HALF_LOW = 0.4
+export const HALF_HIGH = 0.6
+/** Kept so older notes still resolve. Surprise wording now uses HALF_LOW. */
+export const MINORITY_CUTOFF = HALF_LOW
+
+export function roundedShare(sameTopPick: number, otherCount: number): number {
+  if (otherCount <= 0) return 0
+  return Math.round((sameTopPick / otherCount) * 100) / 100
+}
+
+export function guessBand(share: number): "few" | "half" | "most" {
+  if (share < HALF_LOW) return "few"
+  if (share > HALF_HIGH) return "most"
+  return "half"
+}
 
 export function isMinorityPick(sameTopPick: number, otherCount: number): boolean {
-  return otherCount > 0 && sameTopPick / otherCount < MINORITY_CUTOFF
+  return otherCount > 0 && guessBand(roundedShare(sameTopPick, otherCount)) === "few"
 }
 
 export function isMajorityPick(sameTopPick: number, otherCount: number): boolean {
-  return otherCount > 0 && sameTopPick / otherCount > MINORITY_CUTOFF
+  return otherCount > 0 && guessBand(roundedShare(sameTopPick, otherCount)) === "most"
 }
 
 export function formatShare(count: number, total: number, band: SampleBand): string | null {

@@ -1,4 +1,4 @@
-import { enoughToCompare, isMajorityPick, isMinorityPick, sampleBand } from "./thresholds"
+import { enoughToCompare, guessBand, isMajorityPick, isMinorityPick, roundedShare, sampleBand } from "./thresholds"
 import { OTHER_NAMES, type Assistant, type EvidenceType, type PublicAnswer, type QuestionKind, type SampleBand } from "./types"
 
 export type TopPickCount = { name: string; count: number }
@@ -32,6 +32,7 @@ export type ComparisonResult = {
   questionKind: QuestionKind
   yourTopPick: string | null
   yourPublicPick: string | null
+  recommendedNone: boolean
   yourAssistant: Assistant
   sameTopPickCount: number
   matchKind: "minority" | "majority" | "middle" | "none"
@@ -60,11 +61,19 @@ export function privateTopPickOf(row: PublicAnswer): string | null {
   return row.labels?.brands.find((brand) => brand.topPick && brand.recommended === "yes")?.name ?? null
 }
 
+export const NO_TOP_PICK = "No top pick"
+export const NO_RECOMMENDATION = "Didn't recommend any"
+export const EVERYTHING_ELSE = "Everything else"
+
+export function publicOutcomeOf(row: PublicAnswer): string {
+  if (recommendedNoneOf(row)) return NO_RECOMMENDATION
+  return publicTopPickOf(row) ?? NO_TOP_PICK
+}
+
 function countTopPicks(rows: readonly PublicAnswer[]): TopPickCount[] {
   const counts = new Map<string, number>()
   for (const row of rows) {
-    const name = publicTopPickOf(row)
-    if (!name) continue
+    const name = publicOutcomeOf(row)
     counts.set(name, (counts.get(name) ?? 0) + 1)
   }
   return [...counts.entries()]
@@ -73,7 +82,7 @@ function countTopPicks(rows: readonly PublicAnswer[]): TopPickCount[] {
 }
 
 function leadingReviewed(picks: TopPickCount[]): string | null {
-  return picks.find((pick) => pick.name !== OTHER_NAMES)?.name ?? null
+  return picks.find((pick) => pick.name !== OTHER_NAMES && pick.name !== NO_TOP_PICK && pick.name !== NO_RECOMMENDATION)?.name ?? null
 }
 
 function assistantSplit(rows: readonly PublicAnswer[]): AssistantSplit[] {
@@ -159,12 +168,13 @@ export function summarizeResults(
 }
 
 function samePickCount(row: PublicAnswer, others: readonly PublicAnswer[]): number {
-  const mine = row.labels?.brands.find((brand) => brand.topPick && brand.recommended === "yes")
-  if (!mine || !mine.known) return 0
-  return others.filter((other) => {
-    const pick = other.labels?.brands.find((brand) => brand.topPick && brand.recommended === "yes")
-    return Boolean(pick?.known && pick.name === mine.name)
-  }).length
+  const mine = publicOutcomeOf(row)
+  if (mine === OTHER_NAMES) return 0
+  return others.filter((other) => publicOutcomeOf(other) === mine).length
+}
+
+export function recommendedNoneOf(row: PublicAnswer): boolean {
+  return !(row.labels?.brands ?? []).some((brand) => brand.recommended === "yes")
 }
 
 export function revealHeadline(input: {
@@ -172,9 +182,14 @@ export function revealHeadline(input: {
   sameTopPickCount: number
   otherCount: number
   band: SampleBand
+  recommendedNone?: boolean
 }): string {
   if (!input.yourPublicPick) {
-    return "No clear top pick, so there is nothing to compare."
+    if (input.band === "hidden") return `${input.otherCount} others so far. 10 are needed before a split is shown.`
+    const outcome = input.recommendedNone ? "no recommendation" : "no clear top pick"
+    if (input.band === "counts") return `${input.sameTopPickCount} of ${input.otherCount} others got ${outcome} either.`
+    const pct = Math.round((input.sameTopPickCount / input.otherCount) * 100)
+    return `${pct}% of ${input.otherCount} others got ${outcome} either.`
   }
   if (input.yourPublicPick === OTHER_NAMES) {
     return input.otherCount < 10
@@ -184,17 +199,17 @@ export function revealHeadline(input: {
   if (input.band === "hidden") {
     return `${input.otherCount} others so far. 10 are needed before a split is shown.`
   }
+  if (input.sameTopPickCount === 0) {
+    return `None of ${input.otherCount} others got the same top pick.`
+  }
   if (input.band === "counts") {
     return `${input.sameTopPickCount} of ${input.otherCount} others picked ${input.yourPublicPick} as the top pick.`
   }
   const pct = Math.round((input.sameTopPickCount / input.otherCount) * 100)
-  if (isMinorityPick(input.sameTopPickCount, input.otherCount)) {
-    return `Only ${pct}% of ${input.otherCount} others got the same top pick.`
-  }
-  if (isMajorityPick(input.sameTopPickCount, input.otherCount)) {
-    return `${pct}% of ${input.otherCount} others got the same top pick. That was the majority.`
-  }
-  return `${pct}% of ${input.otherCount} others got the same top pick. That was about half.`
+  const band = guessBand(roundedShare(input.sameTopPickCount, input.otherCount))
+  if (band === "few") return `Only ${pct}% of ${input.otherCount} others got the same top pick.`
+  if (band === "most") return `Most of ${input.otherCount} others got the same top pick (${pct}%).`
+  return `About half of ${input.otherCount} others got the same top pick (${pct}%).`
 }
 
 export function assistantSplitLine(item: AssistantSplit): string {
@@ -203,10 +218,10 @@ export function assistantSplitLine(item: AssistantSplit): string {
   const leading = item.topPicks.find((pick) => pick.name === item.leadingTopPick)
   if (!leading || !item.leadingTopPick) return `${name}: ${item.answerCount} others · no reviewed top pick yet`
   if (item.band === "counts") {
-    return `${name}: ${item.answerCount} others · ${leading.count} picked ${item.leadingTopPick} as the top pick`
+    return `${name}: ${leading.count} of ${item.answerCount} picked ${item.leadingTopPick}`
   }
   const pct = Math.round((leading.count / item.answerCount) * 100)
-  return `${name}: ${item.answerCount} others · ${pct}% picked ${item.leadingTopPick} as the top pick`
+  return `${name}: ${pct}% of ${item.answerCount} picked ${item.leadingTopPick}`
 }
 
 export function compareAnswer(row: PublicAnswer, allRows: readonly PublicAnswer[]): ComparisonResult {
@@ -230,9 +245,11 @@ export function compareAnswer(row: PublicAnswer, allRows: readonly PublicAnswer[
       : true),
   )
   const yourPublicPick = publicTopPickOf(row)
+  const recommendedNone = recommendedNoneOf(row)
   const sameTopPickCount = samePickCount(row, others)
-  const matchKind = !yourPublicPick || yourPublicPick === OTHER_NAMES || group.band === "hidden"
+  const matchKind = yourPublicPick === OTHER_NAMES || group.band === "hidden"
     ? "none"
+    : group.band === "counts" ? "middle"
     : isMinorityPick(sameTopPickCount, group.answerCount) ? "minority"
     : isMajorityPick(sameTopPickCount, group.answerCount) ? "majority"
     : "middle"
@@ -241,6 +258,7 @@ export function compareAnswer(row: PublicAnswer, allRows: readonly PublicAnswer[
     sameTopPickCount,
     otherCount: group.answerCount,
     band: group.band,
+    recommendedNone,
   })
   const assistantName = row.assistant === "chatgpt" ? "ChatGPT" : row.assistant === "claude" ? "Claude" : "Gemini"
   const yours = yourPublicPick ?? "no top pick"
@@ -260,6 +278,7 @@ export function compareAnswer(row: PublicAnswer, allRows: readonly PublicAnswer[
     questionKind: row.questionKind,
     yourTopPick: yourPublicPick,
     yourPublicPick,
+    recommendedNone,
     yourAssistant: row.assistant,
     sameTopPickCount,
     matchKind,

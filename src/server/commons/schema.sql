@@ -106,6 +106,9 @@ alter table commons_api_answers add column if not exists headline_rule text not 
 alter table commons_example_answers add column if not exists review_flag text;
 alter table commons_volunteer_answers add column if not exists review_flag text;
 alter table commons_api_answers add column if not exists review_flag text;
+alter table commons_example_answers add column if not exists answer_hash text;
+alter table commons_volunteer_answers add column if not exists answer_hash text;
+alter table commons_api_answers add column if not exists answer_hash text;
 
 create index if not exists commons_example_question_idx on commons_example_answers (question_id, moderation_status);
 create index if not exists commons_volunteer_question_idx on commons_volunteer_answers (question_id, moderation_status);
@@ -118,3 +121,9 @@ create table if not exists commons_approved_brands (
 
 create index if not exists commons_example_delete_idx on commons_example_answers (delete_code_hash);
 create index if not exists commons_volunteer_delete_idx on commons_volunteer_answers (delete_code_hash);
+create index if not exists commons_example_answer_hash_idx on commons_example_answers (answer_hash);
+create index if not exists commons_volunteer_answer_hash_idx on commons_volunteer_answers (answer_hash);
+create index if not exists commons_api_answer_hash_idx on commons_api_answers (answer_hash);
+create index if not exists commons_example_burst_idx on commons_example_answers (question_id, city_id, answered_on);
+create index if not exists commons_volunteer_burst_idx on commons_volunteer_answers (question_id, city_id, answered_on);
+create index if not exists commons_api_burst_idx on commons_api_answers (question_id, city_id, answered_on);

@@ -6,6 +6,7 @@ import { Pool } from "pg"
 
 import { poolConfigFor } from "../db/pool"
 import { loadApprovedBrands, rememberApprovedBrand } from "./approved-brands"
+import { hashAnswer } from "./answer-hash"
 import { seedExampleIfEmpty } from "./seed"
 import { assertLocalDatabaseUrl } from "./local-db"
 import type { EvidenceType, ModerationStatus, PublicAnswer, StoredAnswer, SubmitterLabels } from "./types"
@@ -31,6 +32,8 @@ export type CommonsStore = {
   saveLabels(id: string, labels: SubmitterLabels, unknownBrandsPending: boolean): Promise<void>
   saveApprovedBrand?(questionId: string, name: string): Promise<void>
   deleteApprovedBrand?(questionId: string, name: string): Promise<void>
+  hasDuplicateAnswer(evidenceType: EvidenceType, answerHash: string): Promise<boolean>
+  countDaySubmissions(evidenceType: EvidenceType, questionId: string, cityId: string, day: string): Promise<number>
   close(): Promise<void>
 }
 
@@ -81,7 +84,12 @@ function fromRow(row: Record<string, unknown>): StoredAnswer {
     modelName: row.model_name ? String(row.model_name) : null,
     headlineRule: row.headline_rule ? String(row.headline_rule) : "top-pick-v1",
     reviewFlag: row.review_flag ? String(row.review_flag) : null,
+    answerHash: row.answer_hash ? String(row.answer_hash) : null,
   }
+}
+
+function isSeedId(id: string): boolean {
+  return id.startsWith("example-sunscreen-") || id.startsWith("example-cafe-")
 }
 
 export function memoryStore(seed: StoredAnswer[] = []): CommonsStore & { rows: StoredAnswer[] } {
@@ -124,6 +132,12 @@ export function memoryStore(seed: StoredAnswer[] = []): CommonsStore & { rows: S
     },
     async saveApprovedBrand(questionId, name) { rememberApprovedBrand(questionId, name) },
     async deleteApprovedBrand() { /* memory map is updated by review */ },
+    async hasDuplicateAnswer(evidenceType, answerHash) {
+      return rows.some((row) => row.evidenceType === evidenceType && !isSeedId(row.id) && (row.answerHash ?? hashAnswer(row.answerText)) === answerHash)
+    },
+    async countDaySubmissions(evidenceType, questionId, cityId, day) {
+      return rows.filter((row) => row.evidenceType === evidenceType && !isSeedId(row.id) && row.questionId === questionId && row.cityId === cityId && row.answeredOn === day).length
+    },
     async close() { /* memory */ },
   }
 }
@@ -134,6 +148,12 @@ export async function postgresStore(connectionString: string): Promise<CommonsSt
   await pool.query(schemaSql)
   const approved = await pool.query("select question_id, name from commons_approved_brands")
   loadApprovedBrands(approved.rows.map((row) => ({ questionId: String(row.question_id), name: String(row.name) })))
+  for (const type of ["example", "volunteer", "api"] as const) {
+    const missing = await pool.query(`select id, answer_text from ${tableOf(type)} where answer_hash is null`)
+    for (const row of missing.rows) {
+      await pool.query(`update ${tableOf(type)} set answer_hash = $2 where id = $1`, [row.id, hashAnswer(String(row.answer_text))])
+    }
+  }
   const store: CommonsStore = {
     async list(evidenceType) {
       const { rows } = await pool.query(`select * from ${tableOf(evidenceType)}`)
@@ -163,8 +183,8 @@ export async function postgresStore(connectionString: string): Promise<CommonsSt
           id, schema_version, question_id, question_version, question_text, question_kind, answer_text,
           assistant, city_id, city_name, country_code, country_name, answered_on, evidence_type, labels,
           labels_version, labelled_by, judge_labels, judge_labels_version, moderation_status, moderation_reason,
-          delete_code_hash, unknown_brands_pending, signed_in, consent_notice_version, model_name, headline_rule, review_flag
-        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16,$17,$18::jsonb,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)`,
+          delete_code_hash, unknown_brands_pending, signed_in, consent_notice_version, model_name, headline_rule, review_flag, answer_hash
+        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16,$17,$18::jsonb,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29)`,
         [
           row.id, row.schemaVersion, row.questionId, row.questionVersion, row.questionText, row.questionKind, row.answerText,
           row.assistant, row.cityId, row.cityName, row.countryCode, row.countryName, row.answeredOn, row.evidenceType,
@@ -172,6 +192,7 @@ export async function postgresStore(connectionString: string): Promise<CommonsSt
           row.judgeLabels ? JSON.stringify(row.judgeLabels) : null, row.judgeLabelsVersion,
           row.moderationStatus, row.moderationReason, row.deleteCodeHash, row.unknownBrandsPending,
           row.signedIn, row.consentNoticeVersion, row.modelName, row.headlineRule, row.reviewFlag,
+          row.answerHash ?? hashAnswer(row.answerText),
         ],
       )
     },
@@ -222,6 +243,20 @@ export async function postgresStore(connectionString: string): Promise<CommonsSt
     },
     async deleteApprovedBrand(questionId, name) {
       await pool.query("delete from commons_approved_brands where question_id = $1 and name = $2", [questionId, name])
+    },
+    async hasDuplicateAnswer(evidenceType, answerHash) {
+      const { rows } = await pool.query(
+        `select 1 from ${tableOf(evidenceType)} where answer_hash = $1 and id not like 'example-sunscreen-%' and id not like 'example-cafe-%' limit 1`,
+        [answerHash],
+      )
+      return rows.length > 0
+    },
+    async countDaySubmissions(evidenceType, questionId, cityId, day) {
+      const { rows } = await pool.query(
+        `select count(*)::int as n from ${tableOf(evidenceType)} where question_id = $1 and city_id = $2 and answered_on = $3 and id not like 'example-sunscreen-%' and id not like 'example-cafe-%'`,
+        [questionId, cityId, day],
+      )
+      return Number(rows[0]?.n ?? 0)
     },
     async close() { await pool.end() },
   }

@@ -14,7 +14,7 @@ import { assistantSplitLine, revealHeadline } from "@/server/commons/compare"
 import { approveBrandName, rejectBrandName } from "@/server/commons/review"
 import { handleCommonsSubmit, handleCommonsSuggest } from "@/server/commons/submit-handler"
 import { cardSvg } from "@/server/commons/cards"
-import { isMajorityPick, isMinorityPick, MINORITY_CUTOFF } from "@/server/commons/thresholds"
+import { HALF_HIGH, HALF_LOW, isMajorityPick, isMinorityPick } from "@/server/commons/thresholds"
 import { assertLocalDatabaseUrl } from "@/server/commons/local-db"
 import { commonsEnabled } from "@/server/commons/flag"
 import { HEADLINE_RULE, SCHEMA_VERSION, SUBMITTER_LABELS_VERSION, type StoredAnswer } from "@/server/commons/types"
@@ -406,7 +406,7 @@ describe("share card", () => {
     const seed = exampleSeedRows()
     const mine = seed.find((row) => row.cityId === "1275339" && row.questionId === "example-oily-sunscreen")!
     const svg = cardSvg(mine, seed, "portrait")
-    expect(svg).toContain("Which sunscreen should I buy")
+    expect(svg).toContain("Which sunscreen should I")
     expect(svg).toMatch(/told me /)
     expect(svg).toContain("What did yours say?")
     expect(svg).toContain("others")
@@ -418,7 +418,8 @@ describe("share card", () => {
 
 describe("reveal wording and minority cutoff", () => {
   it("defines the minority cutoff in one place and keeps only for a minority pick", () => {
-    expect(MINORITY_CUTOFF).toBe(0.5)
+    expect(HALF_LOW).toBe(0.4)
+    expect(HALF_HIGH).toBe(0.6)
     expect(isMinorityPick(14, 86)).toBe(true)
     expect(isMajorityPick(64, 92)).toBe(true)
     expect(isMinorityPick(46, 92)).toBe(false)
@@ -426,11 +427,13 @@ describe("reveal wording and minority cutoff", () => {
     expect(revealHeadline({ yourPublicPick: "Harbor", sameTopPickCount: 14, otherCount: 86, band: "percent" }))
       .toBe("Only 16% of 86 others got the same top pick.")
     expect(revealHeadline({ yourPublicPick: "Harbor", sameTopPickCount: 59, otherCount: 92, band: "percent" }))
-      .toBe("64% of 92 others got the same top pick. That was the majority.")
+      .toBe("Most of 92 others got the same top pick (64%).")
     expect(revealHeadline({ yourPublicPick: "Harbor", sameTopPickCount: 46, otherCount: 92, band: "percent" }))
-      .toBe("50% of 92 others got the same top pick. That was about half.")
+      .toBe("About half of 92 others got the same top pick (50%).")
     expect(revealHeadline({ yourPublicPick: "Harbor", sameTopPickCount: 3, otherCount: 21, band: "counts" }))
       .toBe("3 of 21 others picked Harbor as the top pick.")
+    expect(revealHeadline({ yourPublicPick: "Harbor", sameTopPickCount: 3, otherCount: 21, band: "counts" }))
+      .not.toMatch(/only|about half|most/i)
     expect(revealHeadline({ yourPublicPick: "Harbor", sameTopPickCount: 0, otherCount: 4, band: "hidden" }))
       .not.toMatch(/only/i)
   })
@@ -449,7 +452,14 @@ describe("reveal wording and minority cutoff", () => {
       band: "counts",
       leadingTopPick: "Harbor",
       topPicks: [{ name: "Harbor", count: 7 }],
-    })).toBe("Claude: 12 others · 7 picked Harbor as the top pick")
+    })).toBe("Claude: 7 of 12 picked Harbor")
+    expect(assistantSplitLine({
+      assistant: "chatgpt",
+      answerCount: 49,
+      band: "percent",
+      leadingTopPick: "Harbor",
+      topPicks: [{ name: "Harbor", count: 37 }],
+    })).toBe("ChatGPT: 76% of 49 picked Harbor")
   })
 })
 

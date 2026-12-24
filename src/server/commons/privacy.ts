@@ -13,21 +13,33 @@ export function looksLikePhone(text: string): boolean {
   return findPersonalDetails(text).phones.length > 0
 }
 
+function phoneSearchText(text: string): string {
+  return text.replace(/https?:\/\/[^\s]+|www\.[^\s]+/gi, (url) => {
+    if (/wa\.me\//i.test(url) || /whatsapp\.com\//i.test(url)) return url
+    return " "
+  })
+}
+
 export function findPersonalDetails(text: string): { emails: string[]; phones: string[] } {
   const emails = [...text.matchAll(EMAIL)].map((match) => match[0])
   const phones: string[] = []
+  const searchable = phoneSearchText(text)
   const candidates = [
-    ...text.matchAll(/\+\d[\d\s().-]{8,18}\d/g),
-    ...text.matchAll(/\(\d{2,5}\)\s*\d{3,5}[\s.-]\d{3,5}/g),
-    ...text.matchAll(/(?<!\d)[6-9]\d{9}(?!\d)/g),
-    ...text.matchAll(/(?<!\d)\d{5}[\s.-]\d{5}(?!\d)/g),
-    ...text.matchAll(/(?<!\d)\d{3}[\s.-]\d{3}[\s.-]\d{4}(?!\d)/g),
+    ...searchable.matchAll(/\+\d[\d\s().-]{8,18}\d/g),
+    ...searchable.matchAll(/\(\d{2,5}\)\s*\d{3,5}[\s.-]\d{3,5}/g),
+    ...searchable.matchAll(/(?<!\d)[6-9]\d{9}(?!\d)/g),
+    ...searchable.matchAll(/(?<!\d)\d{5}[\s.-]\d{5}(?!\d)/g),
+    ...searchable.matchAll(/(?<!\d)\d{3}[\s.-]\d{3}[\s.-]\d{4}(?!\d)/g),
+    ...searchable.matchAll(/(?<!\d)0\d{2,4}[\s.-]\d{3,4}[\s.-]\d{3,4}(?!\d)/g),
+    ...searchable.matchAll(/tel:\+?[\d\s().-]{8,20}\d/gi),
+    ...searchable.matchAll(/wa\.me\/\+?\d{10,15}/gi),
   ]
   for (const match of candidates) {
     const raw = match[0]
     const digits = digitsOf(raw)
     if (digits.length < 10 || digits.length > 15) continue
     if (/^(19|20)\d{2}$/.test(digits)) continue
+    if (/^97[89]/.test(digits)) continue
     if (!phones.includes(raw)) phones.push(raw)
   }
   return { emails, phones }

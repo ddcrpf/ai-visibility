@@ -5,6 +5,7 @@ import { holdMessage, moderateSubmission } from "./moderation"
 import { newAnswerId, type CommonsStore } from "./store"
 import type { StoredAnswer } from "./types"
 import { HEADLINE_RULE, SCHEMA_VERSION } from "./types"
+import { hashAnswer } from "./answer-hash"
 import { validateSubmit } from "./validate"
 
 export async function submitAnswer(store: CommonsStore, body: unknown, today = new Date()) {
@@ -13,15 +14,18 @@ export async function submitAnswer(store: CommonsStore, body: unknown, today = n
   const question = questionById(parsed.value.questionId)!
   const city = cityById(parsed.value.cityId)!
   const evidenceType = question.example ? "example" as const : "volunteer" as const
-  const existing = await store.list(evidenceType)
   const answeredOn = today.toISOString().slice(0, 10)
+  const answerHash = hashAnswer(parsed.value.answerText)
+  const duplicate = await store.hasDuplicateAnswer(evidenceType, answerHash)
+  const dayCount = await store.countDaySubmissions(evidenceType, question.id, city.id, answeredOn)
   const decision = moderateSubmission({
     answerText: parsed.value.answerText,
     questionId: question.id,
     cityId: city.id,
     cityName: city.name,
     answeredOn,
-    existing,
+    duplicate,
+    dayCount,
   })
   const deleteCode = createDeleteCode()
   const row: StoredAnswer = {
@@ -53,6 +57,7 @@ export async function submitAnswer(store: CommonsStore, body: unknown, today = n
     modelName: null,
     headlineRule: HEADLINE_RULE,
     reviewFlag: decision.reviewFlag,
+    answerHash,
   }
   await store.insert(row)
   const pool = await store.listPublic(evidenceType)

@@ -10,6 +10,7 @@ import {
   NOTICE_VERSION,
 } from "@/server/commons/notice"
 import { assistantSplitLine } from "@/server/commons/compare"
+import { HALF_HIGH, HALF_LOW } from "@/server/commons/thresholds"
 import { findPersonalDetails } from "@/server/commons/privacy"
 import { OTHER_NAMES } from "@/server/commons/types"
 
@@ -176,7 +177,7 @@ export function ContributeFlow({ question, sampleAnswer }: { question: Question;
     const blob = await response.blob()
     const file = new File([blob], "answerledger-card.png", { type: "image/png" })
     if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: "What the assistant picked" })
+      await navigator.share({ files: [file], title: result.comparison?.headline ?? "Shared answer" })
       return
     }
     const url = URL.createObjectURL(blob)
@@ -200,11 +201,12 @@ export function ContributeFlow({ question, sampleAnswer }: { question: Question;
       comparison
       && comparison.yourPublicPick
       && comparison.yourPublicPick !== OTHER_NAMES
-      && comparison.group.answerCount >= 10,
+      && comparison.group.band === "percent",
     )
     const showReveal = !canGuess || guess !== null
     return (
       <section className="commons-result" aria-live="polite">
+        <h1 className="commons-question">{questionText}</h1>
         {result.held ? (
           <>
             <h2>Held for review</h2>
@@ -213,7 +215,7 @@ export function ContributeFlow({ question, sampleAnswer }: { question: Question;
         ) : !showReveal ? (
           <div className="commons-card">
             <h2>How many other people got the same top pick?</h2>
-            <p className="commons-muted">A guess stays on this page. It is not sent or saved.</p>
+            <p className="commons-muted">A guess stays on this page. It is not sent or saved. Few means under {Math.round(HALF_LOW * 100)}%. About half means {Math.round(HALF_LOW * 100)}% to {Math.round(HALF_HIGH * 100)}%. Most means over {Math.round(HALF_HIGH * 100)}%.</p>
             <div className="commons-choice">
               <button type="button" onClick={() => setGuess("few")}>Few</button>
               <button type="button" onClick={() => setGuess("half")}>About half</button>
@@ -236,7 +238,7 @@ export function ContributeFlow({ question, sampleAnswer }: { question: Question;
                     <div key={pick.name} className="commons-bar-row">
                       <span className="commons-bar-label">{pick.name}</span>
                       <span className="commons-bar-track">
-                        <span className="commons-bar" style={{ width: `${Math.max(8, share * 100)}%` }} />
+                        <span className="commons-bar" style={{ width: `${share * 100}%` }} />
                       </span>
                       <span>{value}</span>
                     </div>
@@ -252,7 +254,7 @@ export function ContributeFlow({ question, sampleAnswer }: { question: Question;
             </div>
             {/* The card is a generated PNG from our API, not a static asset. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="commons-card-image" src={`/api/commons/answers/${result.id}/card?size=portrait`} alt="Share card for this answer" />
+            <img className="commons-card-image" src={`/api/commons/answers/${result.id}/card?size=portrait`} alt={comparison?.headline ?? "Share card for this answer"} />
             <div className="commons-row">
               <button className="commons-btn" type="button" onClick={() => void copyImage()}>Copy image</button>
               <button className="commons-btn-secondary" type="button" style={{ color: "var(--paper)", borderColor: "#5a4c3d" }} onClick={() => void shareCard()}>Share</button>

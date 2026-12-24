@@ -29,9 +29,11 @@ test("contribute flow works on desktop and phone", async ({ page }) => {
     await page.getByLabel("I confirm I am 18 or older.").check()
     await page.getByRole("button", { name: "Share this answer" }).click()
     await expect(page.getByRole("heading", { name: /How many other people got the same top pick|Held for review/ })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Which sunscreen should I buy for oily skin?" })).toBeVisible()
     const skip = page.getByRole("button", { name: "Skip" })
     if (await skip.isVisible().catch(() => false)) await skip.click()
-    await expect(page.getByRole("heading", { name: /others got the same top pick|others picked|Held for review|others so far|No clear top pick/ })).toBeVisible()
+    await expect(page.getByRole("heading", { name: /others got the same top pick|others picked|Held for review|others so far|no clear top pick|didn't recommend/i })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Which sunscreen should I buy for oily skin?" })).toBeVisible()
     await expect(page.locator("img.commons-card-image")).toBeVisible()
     await expect(page.getByText("Delete code, shown only once")).toBeVisible()
   }

@@ -93,6 +93,7 @@ export type StoredAnswer = {
   modelName: string | null
   headlineRule: string
   reviewFlag: string | null
+  answerHash?: string | null
 }
 
 export type PublicAnswer = Omit<StoredAnswer, "answerText" | "deleteCodeHash" | "judgeLabels">

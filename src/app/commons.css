@@ -245,8 +245,8 @@
 .commons-split { margin: 8px 0 16px; }
 .commons-split p { margin: 0 0 8px; color: #d8cbb8; line-height: 1.45; }
 .commons-bars { display: grid; gap: 10px; margin: 20px 0; }
-.commons-bar-row { display: grid; grid-template-columns: minmax(88px, 30%) minmax(0, 1fr) 48px; gap: 10px; align-items: center; }
-.commons-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.commons-bar-row { display: grid; grid-template-columns: minmax(7.5rem, 42%) minmax(0, 1fr) 48px; gap: 10px; align-items: center; }
+.commons-bar-label { overflow-wrap: anywhere; line-height: 1.25; }
 .commons-bar-track { display: block; height: 16px; border-radius: 99px; background: rgba(246, 239, 226, 0.12); overflow: hidden; }
 .commons-bar { display: block; height: 16px; border-radius: 99px; background: var(--vermillion); }
 .commons-card-image { width: 100%; border-radius: 18px; margin: 16px 0; }

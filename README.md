@@ -47,6 +47,8 @@ The demo config is [`examples/sunscreens-india.json`](examples/sunscreens-india.
 
 The Next.js dashboard is separate: `npm run dev` with `APP_SAMPLE_REPORT=true` shows a sample report. The dashboard's full schema is still the SQL in `supabase/migrations`.
 
+The shared-answers prototype is `npm run commons` after local Postgres is up. See [`docs/commons.md`](docs/commons.md).
+
 ## What a run stores
 
 One row per question, collector, and city:

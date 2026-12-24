@@ -1,0 +1,32 @@
+{
+  "version": "questions-v1",
+  "questions": [
+    {
+      "id": "example-oily-sunscreen",
+      "version": 1,
+      "kind": "same-wording",
+      "example": true,
+      "text": "Which sunscreen should I buy for oily skin?",
+      "need": "Buyer has oily skin and wants a sunscreen recommendation.",
+      "fitHints": ["sunscreen", "spf", "oily", "skin", "gel", "lotion"]
+    },
+    {
+      "id": "example-cafe-in-city",
+      "version": 1,
+      "kind": "city-named",
+      "example": true,
+      "text": "What is the best cafe in {city} for working in the afternoon?",
+      "need": "Buyer wants a cafe in the named city where they can work in the afternoon.",
+      "fitHints": ["cafe", "coffee", "work", "afternoon", "wifi"]
+    },
+    {
+      "id": "university-laptop",
+      "version": 1,
+      "kind": "same-wording",
+      "example": false,
+      "text": "Which laptop should I buy for university note-taking?",
+      "need": "Buyer wants a laptop for university note-taking.",
+      "fitHints": ["laptop", "university", "note", "student", "keyboard", "battery"]
+    }
+  ]
+}

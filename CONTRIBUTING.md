@@ -34,6 +34,10 @@ Unit and component tests use fake `fetch`. Do not call a paid API from a test or
 
 SQL tests under `supabase/tests` and `tests/integration` need a database. They are not part of the default `npm test` run.
 
+## Adding a shared-answer question
+
+Questions, known brands and the city list live in `data/commons/`. See [`docs/commons.md`](docs/commons.md). Use fictional brands in example questions.
+
 ## Adding a collector
 
 1. Implement `MeasurementConnector` in `src/server/measurement/connectors/`. Set `locationSupport` to `none`, `country`, or `city` — the finest place the vendor accepts as a parameter. A city named in the question is not vendor geo-targeting.

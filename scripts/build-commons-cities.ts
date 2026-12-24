@@ -13,6 +13,8 @@
 import { readFileSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 
+import { usableCityName } from "../src/server/commons/city-name"
+
 type CityRow = {
   id: string
   name: string
@@ -65,6 +67,7 @@ function main(): void {
     const adminCode = cols[10]
     const population = Number(cols[14] || 0)
     if (!id || !name || !country || !Number.isFinite(lat) || !Number.isFinite(lon)) continue
+    if (!usableCityName(name) || !usableCityName(ascii || name)) continue
     cities.push({
       id,
       name,

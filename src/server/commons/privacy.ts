@@ -31,6 +31,8 @@ export function findPersonalDetails(text: string): { emails: string[]; phones: s
     ...searchable.matchAll(/(?<!\d)\d{5}[\s.-]\d{5}(?!\d)/g),
     ...searchable.matchAll(/(?<!\d)\d{3}[\s.-]\d{3}[\s.-]\d{4}(?!\d)/g),
     ...searchable.matchAll(/(?<!\d)0\d{2,4}[\s.-]\d{3,4}[\s.-]\d{3,4}(?!\d)/g),
+    ...searchable.matchAll(/(?<!\d)0\d{2,4}-\d{6,8}(?!\d)/g),
+    ...searchable.matchAll(/(?<!\d)0\d{9,11}(?!\d)/g),
     ...searchable.matchAll(/tel:\+?[\d\s().-]{8,20}\d/gi),
     ...searchable.matchAll(/wa\.me\/\+?\d{10,15}/gi),
   ]
@@ -58,11 +60,19 @@ export function foldName(value: string): string {
   return value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")
 }
 
+const WORD_CHAR = "[\\p{L}\\p{N}\\p{M}]"
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+}
+
+/** Whole-word match. Folded substrings such as Lumen inside Lumenous do not count. */
 export function nameAppearsIn(answer: string, name: string, aliases: readonly string[] = []): boolean {
-  const haystack = foldName(answer)
   return [name, ...aliases].some((term) => {
-    const needle = foldName(term)
-    return needle.length > 0 && haystack.includes(needle)
+    const needle = term.trim()
+    if (!needle) return false
+    const pattern = new RegExp(`(?<!${WORD_CHAR})${escapeRegExp(needle)}(?!${WORD_CHAR})`, "iu")
+    return pattern.test(answer)
   })
 }
 

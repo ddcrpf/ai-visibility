@@ -40,7 +40,7 @@ export function moderateSubmission(input: {
   }
   const samples = JSON.parse(readFileSync(join(process.cwd(), "data/commons/sample-answers.json"), "utf8")) as Record<string, string>
   const sample = samples[input.questionId] ?? null
-  const sameAsSample = Boolean(sample && hashAnswer(input.answerText) === hashAnswer(sample))
+  const sameAsSample = Boolean(question.example && sample && hashAnswer(input.answerText) === hashAnswer(sample))
   if (input.duplicate && !sameAsSample) {
     return { status: "held", reason: "near-duplicate", unknownBrandsPending: false, reviewFlag: null }
   }

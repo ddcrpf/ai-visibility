@@ -1,4 +1,4 @@
-import { enoughToCompare, guessBand, isMajorityPick, isMinorityPick, roundedShare, sampleBand } from "./thresholds"
+import { enoughToCompare, formatSharePercent, guessBand, isMajorityPick, isMinorityPick, roundedShare, sampleBand } from "./thresholds"
 import { OTHER_NAMES, type Assistant, type EvidenceType, type PublicAnswer, type QuestionKind, type SampleBand } from "./types"
 
 export type TopPickCount = { name: string; count: number }
@@ -8,6 +8,8 @@ export type AssistantSplit = {
   answerCount: number
   band: SampleBand
   leadingTopPick: string | null
+  tiedNames?: string[]
+  specialLead?: string | null
   topPicks: TopPickCount[]
 }
 
@@ -22,6 +24,8 @@ export type GroupSummary = {
   band: SampleBand
   topPicks: TopPickCount[]
   leadingTopPick: string | null
+  tiedNames: string[]
+  specialLead: string | null
   agreement: number | null
   assistantSplit: AssistantSplit[]
   canSayDiffersByCity: boolean
@@ -81,8 +85,37 @@ function countTopPicks(rows: readonly PublicAnswer[]): TopPickCount[] {
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
 
+const SPECIAL_OUTCOMES = new Set([OTHER_NAMES, NO_TOP_PICK, NO_RECOMMENDATION])
+
+function reviewedPicks(picks: TopPickCount[]): TopPickCount[] {
+  return picks.filter((pick) => !SPECIAL_OUTCOMES.has(pick.name))
+}
+
+function tiedReviewed(picks: TopPickCount[]): string[] {
+  const reviewed = reviewedPicks(picks)
+  const top = reviewed[0]?.count ?? 0
+  if (top <= 0) return []
+  const names = reviewed.filter((pick) => pick.count === top).map((pick) => pick.name)
+  return names.length > 1 ? names : []
+}
+
+function specialLeadOf(picks: TopPickCount[]): string | null {
+  const highest = picks[0]?.count ?? 0
+  if (highest <= 0) return null
+  const leaders = picks.filter((pick) => pick.count === highest)
+  const special = leaders.find((pick) => SPECIAL_OUTCOMES.has(pick.name))
+  return special?.name ?? null
+}
+
 function leadingReviewed(picks: TopPickCount[]): string | null {
-  return picks.find((pick) => pick.name !== OTHER_NAMES && pick.name !== NO_TOP_PICK && pick.name !== NO_RECOMMENDATION)?.name ?? null
+  if (tiedReviewed(picks).length > 0 || specialLeadOf(picks)) return null
+  return reviewedPicks(picks)[0]?.name ?? null
+}
+
+function joinNames(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? ""
+  if (names.length === 2) return `${names[0]} and ${names[1]}`
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`
 }
 
 function assistantSplit(rows: readonly PublicAnswer[]): AssistantSplit[] {
@@ -95,6 +128,8 @@ function assistantSplit(rows: readonly PublicAnswer[]): AssistantSplit[] {
       answerCount: subset.length,
       band,
       leadingTopPick: band === "hidden" ? null : leadingReviewed(topPicks),
+      tiedNames: band === "hidden" ? [] : tiedReviewed(topPicks),
+      specialLead: band === "hidden" ? null : specialLeadOf(topPicks),
       topPicks,
     }
   })
@@ -111,6 +146,8 @@ function summarizeGroup(
   const band = sampleBand(rows.length)
   const topPicks = band === "hidden" ? [] : countTopPicks(rows)
   const leadingTopPick = band === "hidden" ? null : leadingReviewed(topPicks)
+  const tiedNames = band === "hidden" ? [] : tiedReviewed(topPicks)
+  const specialLead = band === "hidden" ? null : specialLeadOf(topPicks)
   const leadingCount = topPicks.find((pick) => pick.name === leadingTopPick)?.count ?? 0
   return {
     evidenceType,
@@ -123,6 +160,8 @@ function summarizeGroup(
     band,
     topPicks,
     leadingTopPick,
+    tiedNames,
+    specialLead,
     agreement: band === "percent" && rows.length > 0 && leadingTopPick ? leadingCount / rows.length : null,
     assistantSplit: assistantSplit(rows),
     canSayDiffersByCity: questionKind === "same-wording",
@@ -188,8 +227,8 @@ export function revealHeadline(input: {
     if (input.band === "hidden") return `${input.otherCount} others so far. 10 are needed before a split is shown.`
     const outcome = input.recommendedNone ? "no recommendation" : "no clear top pick"
     if (input.band === "counts") return `${input.sameTopPickCount} of ${input.otherCount} others got ${outcome} either.`
-    const pct = Math.round((input.sameTopPickCount / input.otherCount) * 100)
-    return `${pct}% of ${input.otherCount} others got ${outcome} either.`
+    const pct = formatSharePercent(input.sameTopPickCount, input.otherCount)
+    return `${pct} of ${input.otherCount} others got ${outcome} either.`
   }
   if (input.yourPublicPick === OTHER_NAMES) {
     return input.otherCount < 10
@@ -205,23 +244,30 @@ export function revealHeadline(input: {
   if (input.band === "counts") {
     return `${input.sameTopPickCount} of ${input.otherCount} others picked ${input.yourPublicPick} as the top pick.`
   }
-  const pct = Math.round((input.sameTopPickCount / input.otherCount) * 100)
+  const pct = formatSharePercent(input.sameTopPickCount, input.otherCount)
+  const shown = pct === "Less than 1%" ? "less than 1%" : pct === "More than 99%" ? "more than 99%" : pct
   const band = guessBand(roundedShare(input.sameTopPickCount, input.otherCount))
-  if (band === "few") return `Only ${pct}% of ${input.otherCount} others got the same top pick.`
-  if (band === "most") return `Most of ${input.otherCount} others got the same top pick (${pct}%).`
-  return `About half of ${input.otherCount} others got the same top pick (${pct}%).`
+  if (band === "few") return `Only ${shown} of ${input.otherCount} others got the same top pick.`
+  if (band === "most") return `Most of ${input.otherCount} others got the same top pick (${pct}).`
+  return `About half of ${input.otherCount} others got the same top pick (${pct}).`
 }
 
 export function assistantSplitLine(item: AssistantSplit): string {
   const name = item.assistant === "chatgpt" ? "ChatGPT" : item.assistant === "claude" ? "Claude" : "Gemini"
   if (item.band === "hidden") return `${name}: ${item.answerCount} others · not enough yet`
+  if ((item.tiedNames ?? []).length > 1) return `${name}: ${joinNames(item.tiedNames ?? [])} tied`
+  if (item.specialLead) {
+    const reviewed = item.topPicks.find((pick) => pick.name !== OTHER_NAMES && pick.name !== NO_TOP_PICK && pick.name !== NO_RECOMMENDATION)
+    const reviewedBit = reviewed ? `; ${reviewed.name} was the most picked reviewed brand` : ""
+    return `${name}: ${item.specialLead} was the most common result${reviewedBit}`
+  }
   const leading = item.topPicks.find((pick) => pick.name === item.leadingTopPick)
   if (!leading || !item.leadingTopPick) return `${name}: ${item.answerCount} others · no reviewed top pick yet`
   if (item.band === "counts") {
     return `${name}: ${leading.count} of ${item.answerCount} picked ${item.leadingTopPick}`
   }
-  const pct = Math.round((leading.count / item.answerCount) * 100)
-  return `${name}: ${pct}% of ${item.answerCount} picked ${item.leadingTopPick}`
+  const pct = formatSharePercent(leading.count, item.answerCount)
+  return `${name}: ${pct} of ${item.answerCount} picked ${item.leadingTopPick}`
 }
 
 export function compareAnswer(row: PublicAnswer, allRows: readonly PublicAnswer[]): ComparisonResult {
@@ -264,6 +310,8 @@ export function compareAnswer(row: PublicAnswer, allRows: readonly PublicAnswer[
   const yours = yourPublicPick ?? "no top pick"
   const sentence = `${assistantName} told me ${yours === OTHER_NAMES ? "another name" : yours}. ${headline}`
   let fallbackNote = `Compared with ${group.answerCount} others from all three assistants, shared from ${group.groupLabel}.`
+  if (group.tiedNames.length > 1) fallbackNote = `${joinNames(group.tiedNames)} tied. ${fallbackNote}`
+  else if (group.specialLead) fallbackNote = `${group.specialLead} was the most common result. ${fallbackNote}`
   if (row.questionKind === "city-named") {
     fallbackNote = group.band === "hidden"
       ? `${row.cityName} does not have enough others yet. City-named questions stay inside that city. The group covers ChatGPT, Claude and Gemini.`

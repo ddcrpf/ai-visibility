@@ -3,6 +3,7 @@ import { join } from "node:path"
 import sharp from "sharp"
 
 import { compareAnswer, EVERYTHING_ELSE, NO_RECOMMENDATION, NO_TOP_PICK, publicOutcomeOf, recommendedNoneOf } from "./compare"
+import { formatSharePercent } from "./thresholds"
 import { OTHER_NAMES, type PublicAnswer } from "./types"
 
 export type CardSize = "landscape" | "portrait"
@@ -108,10 +109,10 @@ function visibleGroups(row: PublicAnswer, allRows: readonly PublicAnswer[]): { n
   return result.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
 
-function stackBox(size: CardSize, zeroStrip: boolean, crowded = false): { x: number; y: number; w: number; h: number } {
-  if (size === "landscape") return { x: 640, y: 0, w: 560, h: zeroStrip ? 532 : 630 }
+function stackBox(size: CardSize, zeroStrip: boolean, crowded = false, outsideLabel = false): { x: number; y: number; w: number; h: number } {
+  if (size === "landscape") return { x: 640, y: 0, w: 560, h: zeroStrip ? 532 : outsideLabel ? 574 : 630 }
   if (crowded) return { x: 0, y: 690, w: 1080, h: zeroStrip ? 340 : 400 }
-  return { x: 0, y: 690, w: 1080, h: zeroStrip ? 360 : 430 }
+  return { x: 0, y: 690, w: 1080, h: zeroStrip ? 360 : outsideLabel ? 390 : 430 }
 }
 
 export function stackBlocks(row: PublicAnswer, allRows: readonly PublicAnswer[], size: CardSize): StackBlock[] {
@@ -120,8 +121,9 @@ export function stackBlocks(row: PublicAnswer, allRows: readonly PublicAnswer[],
   const zeroStrip = Boolean(!awaitingReview(row) && comparison.sameTopPickCount === 0)
   const groups = visibleGroups(row, allRows)
   const preview = stackBox(size, zeroStrip)
-  const crowded = groups.filter((group) => (group.count / comparison.group.answerCount) * preview.h < (size === "landscape" ? 32 : 38)).length > 1
-  const box = stackBox(size, zeroStrip, crowded)
+  const thinCount = groups.filter((group) => (group.count / comparison.group.answerCount) * preview.h < (size === "landscape" ? 34 : 40)).length
+  const crowded = thinCount > 1
+  const box = stackBox(size, zeroStrip, crowded, thinCount === 1)
   const mine = mineOutcome(row)
   let y = box.y
   return groups.map((group) => {
@@ -141,7 +143,7 @@ export function stackBlocks(row: PublicAnswer, allRows: readonly PublicAnswer[],
 }
 
 function blockValue(band: string, count: number, total: number): string {
-  if (band === "percent") return `${Math.round((count / total) * 100)}%`
+  if (band === "percent") return formatSharePercent(count, total, "card")
   return String(count)
 }
 
@@ -156,7 +158,7 @@ function bigNumber(row: PublicAnswer, allRows: readonly PublicAnswer[]): string 
   if (awaitingReview(row) || comparison.group.band === "hidden") return null
   if (comparison.group.band === "counts") return `${comparison.sameTopPickCount} of ${comparison.group.answerCount}`
   if (!comparison.group.answerCount) return "0%"
-  return `${Math.round((comparison.sameTopPickCount / comparison.group.answerCount) * 100)}%`
+  return formatSharePercent(comparison.sameTopPickCount, comparison.group.answerCount, "card")
 }
 
 function caption(row: PublicAnswer, allRows: readonly PublicAnswer[]): string {
@@ -204,9 +206,9 @@ function drawStack(row: PublicAnswer, allRows: readonly PublicAnswer[], size: Ca
   const drawn = blocks.map((block) => {
     const fill = block.mine ? HOT : TONES[tone++ % TONES.length]!
     const labelFill = block.mine ? INK : CREAM
-    const fits = block.height >= minLabel + 10
-    const fs = fits ? Math.min(land ? 40 : 48, Math.max(minLabel, block.height * 0.5)) : minLabel
-    const labelY = block.y + Math.max(block.height / 2 + fs * 0.35, block.y + fs)
+    const margin = 6
+    const fs = Math.min(land ? 40 : 48, Math.max(minLabel, block.height * 0.42))
+    const fits = block.height >= fs + margin * 2
     const name = block.name
     const value = blockValue(comparison.group.band, block.count, comparison.group.answerCount)
     const mineLabel = block.mine ? (SPECIAL.has(block.name) ? "my result" : "my pick") : ""
@@ -214,12 +216,13 @@ function drawStack(row: PublicAnswer, allRows: readonly PublicAnswer[], size: Ca
     if (fits) {
       const label = mineLabel ? `${name} · ${mineLabel}` : name
       const labelSize = fitSize(label, box.w - (land ? 140 : 180), fs, minLabel)
-      return `${rect}${text(box.x + (land ? 28 : 48), Math.min(labelY, block.y + block.height - 8), label, labelSize, labelFill, { w: 700 })}${text(box.x + box.w - (land ? 28 : 48), Math.min(labelY, block.y + block.height - 8), value, labelSize, labelFill, { w: 700, a: "end" })}`
+      const fittedY = block.y + block.height / 2 + labelSize * 0.35
+      return `${rect}${text(box.x + (land ? 28 : 48), fittedY, label, labelSize, labelFill, { w: 700 })}${text(box.x + box.w - (land ? 28 : 48), fittedY, value, labelSize, labelFill, { w: 700, a: "end" })}`
     }
     if (crowded) return rect
-    const outsideY = Math.min(Math.max(block.y + block.height / 2 + minLabel * 0.35, minLabel + 4), (land ? 620 : 1130))
+    const outsideY = land ? 612 : Math.min(block.y + block.height + minLabel + 8, 1168)
     const outside = `${name} ${value}${mineLabel ? ` · ${mineLabel}` : ""}`
-    return `${rect}${text(land ? 624 : 24, outsideY, outside, minLabel, INK, { w: 700, a: land ? "end" : "start" })}`
+    return `${rect}${text(land ? 668 : 24, outsideY, outside, minLabel, INK, { w: 700 })}`
   }).join("")
   const legend = crowded
     ? text(64, land ? 478 : 1144, thin.map((block) => `${block.name} ${blockValue(comparison.group.band, block.count, comparison.group.answerCount)}${block.mine ? (SPECIAL.has(block.name) ? " · my result" : " · my pick") : ""}`).join(" · "), land ? 14 : 20, INK, { w: 700 })

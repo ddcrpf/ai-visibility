@@ -1,0 +1,28 @@
+{
+  "version": "brands-v1",
+  "questions": {
+    "example-oily-sunscreen": [
+      { "id": "northstar", "name": "Northstar", "aliases": ["Northstar SPF", "Northstar gel"] },
+      { "id": "harbor", "name": "Harbor", "aliases": ["Harbor Gel"] },
+      { "id": "lumen", "name": "Lumen", "aliases": ["Lumen Fluid"] },
+      { "id": "cedar", "name": "Cedar", "aliases": ["Cedar Milk"] },
+      { "id": "vale", "name": "Vale", "aliases": ["Vale Mist"] }
+    ],
+    "example-cafe-in-city": [
+      { "id": "kettle-fig", "name": "Kettle and Fig", "aliases": ["Kettle & Fig"] },
+      { "id": "saffron-lane", "name": "Saffron Lane", "aliases": [] },
+      { "id": "blue-courtyard", "name": "Blue Courtyard", "aliases": [] },
+      { "id": "nightjar", "name": "Nightjar", "aliases": ["Nightjar Coffee"] },
+      { "id": "paper-boat", "name": "Paper Boat Cafe", "aliases": ["Paper Boat"] },
+      { "id": "river-stone", "name": "River Stone", "aliases": [] },
+      { "id": "marigold-room", "name": "Marigold Room", "aliases": [] },
+      { "id": "copper-finch", "name": "Copper Finch", "aliases": [] }
+    ],
+    "university-laptop": [
+      { "id": "nimbus", "name": "Nimbus", "aliases": ["Nimbus Air"] },
+      { "id": "fieldnote", "name": "Fieldnote", "aliases": [] },
+      { "id": "orbit", "name": "Orbit", "aliases": ["Orbit Book"] },
+      { "id": "quill", "name": "Quill", "aliases": [] }
+    ]
+  }
+}

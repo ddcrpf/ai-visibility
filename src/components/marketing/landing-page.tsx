@@ -15,6 +15,7 @@ export function LandingPage() {
         <div className="flex gap-3">
           <Button asChild><Link href="/sign-up">Start a workspace</Link></Button>
           <Button asChild variant="outline"><Link href="/overview">View the sample report</Link></Button>
+          <Button asChild variant="outline"><Link href="/today">Share an assistant answer</Link></Button>
         </div>
       </main>
       <SiteFooter />

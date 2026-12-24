@@ -10,6 +10,9 @@ export function SiteHeader() {
         <Link href="/" className="font-semibold tracking-tight">{PROJECT_NAME}</Link>
         <nav aria-label="Site" className="flex items-center gap-1">
           <Button asChild variant="ghost" size="sm">
+            <Link href="/today">Today’s question</Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm">
             <Link href="/sign-in">Sign in</Link>
           </Button>
           <Button asChild size="sm">

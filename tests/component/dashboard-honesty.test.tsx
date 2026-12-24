@@ -22,7 +22,8 @@ const metric = (numerator: number, denominator: number) => ({
 function index(value: number, decided: number, undecided = 0): IndexEstimate {
   return {
     value, range: { low: Math.max(0, value - 0.1), high: Math.min(1, value + 0.1) },
-    decided, undecided, ifUndecidedHigh: value, ifUndecidedLow: value, missing: [], byCity: [], byNeed: [],
+    decided, undecided, ifUndecidedHigh: value, ifUndecidedLow: value, missing: [], byCity: [],
+    byNeed: [{ need: "need", value, decided, undecided, sum: Math.round(value * decided) }],
   }
 }
 
@@ -73,10 +74,10 @@ describe("dashboard honesty", () => {
 
     expect(screen.getAllByText(/Recommended/).length).toBeGreaterThan(0)
     expect(screen.getByText("25")).toBeVisible()
-    expect(screen.getByText("25% of 24 labelled")).toBeVisible()
-    expect(screen.getAllByText(/Named: 50/).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/judge has not been checked against human labels/i).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/middle 95% of 4,000 re-draws/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Recommended in 6 of 24 answers/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Named in 12 of 24 answers/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/judge has not been checked against human labels/i)).toHaveLength(1)
+    expect(screen.getByText("How this is worked out")).toBeVisible()
     expect(screen.queryByText(/named in 50%/i)).not.toBeInTheDocument()
   })
 
@@ -102,8 +103,9 @@ describe("dashboard honesty", () => {
       overall: { brandInclusion: metric(2, 2), includedTargets: ["openai-web-search"] },
     }))
 
-    expect(screen.getByText("2 of 2 labelled")).toBeVisible()
+    expect(screen.getAllByText(/Recommended in 2 of 2 answers/).length).toBeGreaterThan(0)
     expect(screen.queryByText("100% of 2 labelled")).not.toBeInTheDocument()
+    expect(screen.queryByText(/index 100/)).not.toBeInTheDocument()
   })
 
   it("shows how many answers are labelled when only some are labelled", () => {
@@ -114,7 +116,7 @@ describe("dashboard honesty", () => {
       })],
     }))
 
-    expect(screen.getByText(/8 labelled of 24 answers/)).toBeVisible()
+    expect(screen.getByText(/16 answers are not labelled/)).toBeVisible()
   })
 
   it("does not put a named number under recommended for an old snapshot without brandIndex", () => {

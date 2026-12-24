@@ -40,9 +40,9 @@ export const rapidReportFixture: VisibilityReport = {
     { date: "Oct 04", series: { "Sample Brand": 67, "Competitor A": 79, "Competitor B": 70, "Competitor C": 61 } },
   ],
   surfaces: [
-    { id: "chatgpt", label: "ChatGPT", score: 72, scoreChange: 7, mentions: 17, availability: "available", named: { score: 72, range: null, answers: 20 } },
-    { id: "google-ai-overviews", label: "Google AI Overviews", score: 61, scoreChange: 4, mentions: 12, availability: "available", named: { score: 61, range: null, answers: 20 } },
-    { id: "claude", label: "Claude", score: 66, scoreChange: 6, mentions: 14, availability: "available", named: { score: 66, range: null, answers: 20 } },
+    { id: "chatgpt", label: "ChatGPT", score: 72, scoreChange: 7, mentions: 17, availability: "available", named: { score: 72, range: null, answers: 20, numerator: 14, denominator: 20 } },
+    { id: "google-ai-overviews", label: "Google AI Overviews", score: 61, scoreChange: 4, mentions: 12, availability: "available", named: { score: 61, range: null, answers: 20, numerator: 12, denominator: 20 } },
+    { id: "claude", label: "Claude", score: 66, scoreChange: 6, mentions: 14, availability: "available", named: { score: 66, range: null, answers: 20, numerator: 13, denominator: 20 } },
   ],
   competitors: [
     { rank: 1, brand: "Competitor A", coverage: 79, positiveFraming: 84, sentiment: 76, mentions: 58, shareOfVoice: 27.4, isCurrentBrand: false },

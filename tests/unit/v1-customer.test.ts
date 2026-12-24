@@ -17,14 +17,14 @@ describe("cron route", () => {
 })
 
 describe("recommendation standing and fixes", () => {
-  const surface = { id: "chatgpt", label: "ChatGPT", score: 40, scoreChange: null, mentions: 2, availability: "available", named: { score: 40, range: null, answers: 10 } } satisfies SurfaceSummary
+  const surface = { id: "chatgpt", label: "ChatGPT", score: 40, scoreChange: null, mentions: 2, availability: "available", named: { score: 40, range: null, answers: 10, numerator: 4, denominator: 10 } } satisfies SurfaceSummary
 
   it("keeps recommended on its own denominator", () => {
-    expect(surfaceStanding(surface)).toMatchObject({ named: 40, absent: 60, recommended: null })
-    expect(surfaceStanding({ ...surface, recommended: { score: 25, range: null, answers: 4 } })).toMatchObject({
-      named: 40,
-      absent: 60,
-      recommended: 25,
+    expect(surfaceStanding(surface)).toMatchObject({ namedNumerator: 4, namedDenominator: 10, absent: 6, recommended: null })
+    expect(surfaceStanding({ ...surface, recommended: { score: 25, range: null, answers: 4, numerator: 1, denominator: 4 } })).toMatchObject({
+      namedNumerator: 4,
+      absent: 6,
+      recommendedNumerator: 1,
       labelledAnswers: 4,
     })
     expect(surfaceStanding({ ...surface, availability: "unavailable", score: null }).absent).toBeNull()

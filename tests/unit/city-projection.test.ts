@@ -40,8 +40,8 @@ describe("projectSnapshot cities", () => {
     expect(report.namedScore).toBe(63)
     expect(report.takeaway).toContain("Recommended: not measured yet")
     expect(report.cities).toEqual([
-      { id: "delhi", name: "Delhi", score: null, range: null, named: { score: 25, range: { low: 4.6, high: 69.9 }, answers: 4 }, answers: 4, competitors: [{ name: "Globex", coverage: 75 }], alsoRecommended: [{ name: "delhi Rx", count: 2 }], domains: [{ domain: "delhi.example", count: 2 }] },
-      { id: "bengaluru", name: "Bengaluru", score: null, range: null, named: { score: 100, range: { low: 34.2, high: 100 }, answers: 2 }, answers: 2, competitors: [], alsoRecommended: [{ name: "bengaluru Rx", count: 2 }], domains: [{ domain: "bengaluru.example", count: 2 }] },
+      { id: "delhi", name: "Delhi", score: null, range: null, named: { score: 25, range: { low: 4.6, high: 69.9 }, answers: 4, numerator: 1, denominator: 4 }, answers: 4, competitors: [{ name: "Globex", coverage: 75 }], alsoRecommended: [{ name: "delhi Rx", count: 2 }], domains: [{ domain: "delhi.example", count: 2 }] },
+      { id: "bengaluru", name: "Bengaluru", score: null, range: null, named: { score: 100, range: { low: 34.2, high: 100 }, answers: 2, numerator: 2, denominator: 2 }, answers: 2, competitors: [], alsoRecommended: [{ name: "bengaluru Rx", count: 2 }], domains: [{ domain: "bengaluru.example", count: 2 }] },
     ])
   })
 

@@ -7,19 +7,25 @@ import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   JUDGE_UNCHECKED,
+  NEED_WEIGHT_NOTE,
   RANGE_EXPLANATION,
+  SCORE_UNAVAILABLE,
   SMALL_COUNT,
-  formatIndexPercent,
-  formatIndexRange,
+  coverageSentence,
+  namedIn,
+  recommendedIn,
 } from "@/features/reporting/headline-copy"
-import type { AssistantHeadline, VisibilityReport } from "@/features/reporting/types"
+import type { AssistantHeadline, NamedSummary, RecommendedSummary, VisibilityReport } from "@/features/reporting/types"
 
 export function VisibilitySummary({ report }: { report: VisibilityReport }) {
   const published = report.assistants.filter((assistant) => assistant.status === "published")
   const single = published.length === 1 ? published[0] : null
   const recommended = single?.recommended ?? null
-  const showPercent = recommended && recommended.index !== null && recommended.index !== undefined
-    && (recommended.decided ?? recommended.answers) >= SMALL_COUNT
+  const showScore = Boolean(recommended && recommended.score !== null && recommended.denominator >= SMALL_COUNT)
+  const unclear = published.reduce((sum, assistant) => sum + (assistant.recommended?.undecided ?? 0), 0)
+  const unlabelled = report.labelledAnswers ? Math.max(0, report.labelledAnswers.total - report.labelledAnswers.labelled) : 0
+  const coverage = coverageSentence(unlabelled, unclear)
+  const showRangeHelp = published.some((assistant) => assistant.recommended && assistant.recommended.score !== null && assistant.recommended.denominator >= SMALL_COUNT)
 
   return (
     <Card className="overflow-hidden bg-card shadow-xs">
@@ -42,41 +48,12 @@ export function VisibilitySummary({ report }: { report: VisibilityReport }) {
           ) : !report.recommendedMeasured ? (
             <div>
               <p className="text-2xl font-semibold tracking-tight">Recommended: not measured yet</p>
-              {report.namedScore !== null && (
-                <p className="mt-2 text-sm text-muted-foreground">Named: {namedLabel(report)} (secondary)</p>
-              )}
+              {single?.named && <p className="mt-2 text-sm text-muted-foreground">{namedIn(single.named.numerator, single.named.denominator)}</p>}
             </div>
           ) : published.length > 1 ? (
             <AssistantScores assistants={published} />
           ) : recommended ? (
-            <div>
-              <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Recommended</p>
-              {showPercent ? (
-                <div className="flex items-end gap-3">
-                  <span className="text-7xl font-semibold tracking-[-0.07em] tabular-nums">{recommended.score}</span>
-                  <span className="mb-2 text-lg text-muted-foreground">/ 100</span>
-                </div>
-              ) : (
-                <p className="text-3xl font-semibold tabular-nums">
-                  {recommended.decided ?? recommended.answers} decided labelled answers
-                  {recommended.index !== null && recommended.index !== undefined
-                    ? ` · index ${formatIndexPercent(recommended.index)}`
-                    : ""}
-                </p>
-              )}
-              {recommended.range && (
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Simulated range {formatIndexRange({ low: recommended.range.low / 100, high: recommended.range.high / 100 })}
-                </p>
-              )}
-              <p className="mt-1 text-sm text-muted-foreground">
-                {(recommended.labelled ?? recommended.answers)} labelled
-                {recommended.totalAnswers !== undefined ? ` of ${recommended.totalAnswers} answers` : ""}
-              </p>
-              {single?.named && (
-                <p className="mt-2 text-sm">Named: {namedFromSummary(single.named)} (secondary)</p>
-              )}
-            </div>
+            <RecommendedBlock recommended={recommended} named={single?.named ?? null} showScore={showScore} />
           ) : (
             <p className="text-2xl font-semibold">Recommended: not measured yet</p>
           )}
@@ -88,10 +65,14 @@ export function VisibilitySummary({ report }: { report: VisibilityReport }) {
             <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{report.explanation}</p>
             {report.judgeHelp && <p className="mt-2 max-w-3xl text-sm leading-6">{report.judgeHelp}</p>}
             {report.recommendedMeasured && (
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{JUDGE_UNCHECKED} {RANGE_EXPLANATION}</p>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{JUDGE_UNCHECKED}</p>
             )}
-            {report.labelledAnswers && report.labelledAnswers.labelled < report.labelledAnswers.total && (
-              <p className="mt-2 text-sm">{report.labelledAnswers.labelled} of {report.labelledAnswers.total} answers are labelled.</p>
+            {coverage && <p className="mt-2 text-sm">{coverage}</p>}
+            {showRangeHelp && (
+              <details className="mt-2 text-sm text-muted-foreground">
+                <summary className="cursor-pointer font-medium text-foreground">How this is worked out</summary>
+                <p className="mt-2 leading-6">{RANGE_EXPLANATION} {NEED_WEIGHT_NOTE}</p>
+              </details>
             )}
           </div>
           <ReportScope
@@ -115,16 +96,26 @@ export function VisibilitySummary({ report }: { report: VisibilityReport }) {
   )
 }
 
-function namedFromSummary(named: { score: number | null; answers: number }): string {
-  if (named.score === null) return "—"
-  if (named.answers < SMALL_COUNT) return `${Math.round((named.score / 100) * named.answers)} of ${named.answers}`
-  return String(named.score)
-}
-
-function namedLabel(report: VisibilityReport): string {
-  const named = report.assistants.find((assistant) => assistant.status === "published")?.named
-  if (named) return namedFromSummary(named)
-  return report.namedScore === null ? "—" : String(report.namedScore)
+function RecommendedBlock({ recommended, named, showScore }: { recommended: RecommendedSummary; named: NamedSummary | null; showScore: boolean }) {
+  return (
+    <div>
+      <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Recommended</p>
+      {recommended.score === null ? (
+        <p className="text-xl font-semibold tracking-tight">{SCORE_UNAVAILABLE}</p>
+      ) : showScore ? (
+        <div className="flex items-end gap-3">
+          <span className="text-7xl font-semibold tracking-[-0.07em] tabular-nums">{recommended.score}</span>
+          <span className="mb-2 text-lg text-muted-foreground">/ 100</span>
+        </div>
+      ) : null}
+      <p className="mt-2 text-lg font-medium">{recommendedIn(recommended.numerator, recommended.denominator)}</p>
+      {showScore && recommended.range && (
+        <p className="mt-2 text-sm text-muted-foreground">Simulated range {recommended.range.low} to {recommended.range.high}</p>
+      )}
+      {showScore && <p className="mt-1 text-sm text-muted-foreground">{NEED_WEIGHT_NOTE}</p>}
+      {named && <p className="mt-2 text-sm">{namedIn(named.numerator, named.denominator)}</p>}
+    </div>
+  )
 }
 
 function SampleHeadline({ report }: { report: VisibilityReport }) {
@@ -147,33 +138,28 @@ function AssistantScores({ assistants }: { assistants: AssistantHeadline[] }) {
           <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">{assistant.label}</p>
           {assistant.recommended ? (
             <>
-              <p className="text-2xl font-semibold tabular-nums">
-                Recommended {assistant.recommended.index === null || assistant.recommended.index === undefined
-                  ? "—"
-                  : (assistant.recommended.decided ?? assistant.recommended.answers) < SMALL_COUNT
-                    ? `${assistant.recommended.decided ?? assistant.recommended.answers} decided`
-                    : assistant.recommended.score}
-              </p>
-              {assistant.recommended.range && (
+              {assistant.recommended.score === null ? (
+                <p className="text-sm font-medium">{SCORE_UNAVAILABLE}</p>
+              ) : assistant.recommended.denominator >= SMALL_COUNT ? (
+                <p className="text-2xl font-semibold tabular-nums">Recommended score {assistant.recommended.score}</p>
+              ) : null}
+              <p className="text-sm font-medium">{recommendedIn(assistant.recommended.numerator, assistant.recommended.denominator)}</p>
+              {assistant.recommended.score !== null && assistant.recommended.denominator >= SMALL_COUNT && assistant.recommended.range && (
                 <p className="text-sm text-muted-foreground">
-                  Simulated range {formatIndexRange({ low: assistant.recommended.range.low / 100, high: assistant.recommended.range.high / 100 })}
+                  Simulated range {assistant.recommended.range.low} to {assistant.recommended.range.high}
                 </p>
               )}
-              <p className="text-sm text-muted-foreground">
-                {assistant.recommended.labelled ?? assistant.recommended.answers} labelled answers
-              </p>
             </>
           ) : (
             <p className="text-sm">Recommended: not measured yet</p>
           )}
-          {assistant.named && <p className="text-sm">Named: {namedFromSummary(assistant.named)} (secondary)</p>}
+          {assistant.named && <p className="text-sm">{namedIn(assistant.named.numerator, assistant.named.denominator)}</p>}
         </li>
       ))}
     </ul>
   )
 }
 
-/** Signed change against the previous comparable report; a drop is not shown as an improvement. */
 function ScoreChange({ value }: { value: number }) {
   const Icon = value < 0 ? TrendingDown : TrendingUp
   const tone = value > 0 ? "text-emerald-700" : value < 0 ? "text-red-700" : "text-muted-foreground"

@@ -13,9 +13,9 @@ function percent(metric: Metric): number | null {
 }
 
 /** The recommended rate of a metric over labelled answers; undefined when nothing was labelled. */
-export function recommendedSummary(metric: Metric | undefined): { recommended: { score: number; range: ReturnType<typeof wilsonRange>; answers: number } } | undefined {
+export function recommendedSummary(metric: Metric | undefined): { recommended: { score: number; range: ReturnType<typeof wilsonRange>; answers: number; numerator: number; denominator: number } } | undefined {
   const score = metric ? percent(metric) : null
-  return metric && score !== null ? { recommended: { score, range: wilsonRange(metric), answers: metric.denominator } } : undefined
+  return metric && score !== null ? { recommended: { score, range: wilsonRange(metric), answers: metric.denominator, numerator: metric.numerator, denominator: metric.denominator } } : undefined
 }
 
 export function cityName(id: string): string {
@@ -42,7 +42,7 @@ export function projectCities(cities: readonly CityMetrics[] | undefined, names:
     score: city.brandRecommended ? percent(city.brandRecommended) : null,
     range: city.brandRecommended ? wilsonRange(city.brandRecommended) : null,
     ...recommendedSummary(city.brandRecommended),
-    named: { score: percent(city.brandInclusion), range: wilsonRange(city.brandInclusion), answers: city.brandInclusion.denominator },
+    named: { score: percent(city.brandInclusion), range: wilsonRange(city.brandInclusion), answers: city.brandInclusion.denominator, numerator: city.brandInclusion.numerator, denominator: city.brandInclusion.denominator },
     answers: city.brandInclusion.denominator,
     competitors: topCompetitors(city, names),
     alsoRecommended: (city.discovered ?? []).slice(0, TOP_DISCOVERED),

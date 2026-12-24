@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { JUDGE_UNCHECKED, SMALL_COUNT } from "@/features/reporting/headline-copy"
+import { SCORE_UNAVAILABLE, SMALL_COUNT, namedIn, recommendedIn } from "@/features/reporting/headline-copy"
 import type { SurfaceSummary } from "@/features/reporting/types"
 import { surfaceLogos } from "@/lib/brand-assets"
 
@@ -10,8 +10,7 @@ export function SurfaceBreakdown({ surfaces }: { surfaces: SurfaceSummary[] }) {
       <CardHeader>
         <CardTitle>Recommended by assistant</CardTitle>
         <CardDescription>
-          Each assistant is scored on its own. Recommended is the headline. Named is shown beside it.
-          {surfaces.some((surface) => surface.recommended) ? ` ${JUDGE_UNCHECKED}` : ""}
+          Each assistant is scored on its own. The count is how many answers recommended the brand.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -28,9 +27,7 @@ export function SurfaceBreakdown({ surfaces }: { surfaces: SurfaceSummary[] }) {
               {surface.availability === "available" ? (
                 <span className="font-semibold tabular-nums">
                   {surface.recommended
-                    ? ((surface.recommended.decided ?? surface.recommended.answers) < SMALL_COUNT
-                      ? `${surface.recommended.decided ?? surface.recommended.answers} decided`
-                      : `Recommended ${surface.recommended.score}`)
+                    ? recommendedIn(surface.recommended.numerator, surface.recommended.denominator)
                     : "Recommended: not measured yet"}
                 </span>
               ) : (
@@ -41,27 +38,28 @@ export function SurfaceBreakdown({ surfaces }: { surfaces: SurfaceSummary[] }) {
             </div>
             {surface.availability === "available" ? (
               <>
-                {surface.recommended && (surface.recommended.decided ?? surface.recommended.answers) >= SMALL_COUNT && surface.recommended.score !== null && (
-                  <div
-                    aria-label={`${surface.label} recommended ${surface.recommended.score} out of 100`}
-                    className="h-2.5 overflow-hidden rounded-full bg-muted"
-                    role="img"
-                  >
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${surface.recommended.score}%` }} />
-                  </div>
+                {surface.recommended?.score === null && (
+                  <p className="text-sm">{SCORE_UNAVAILABLE}</p>
+                )}
+                {surface.recommended && surface.recommended.score !== null && surface.recommended.denominator >= SMALL_COUNT && (
+                  <>
+                    <div
+                      aria-label={`${surface.label} recommended score ${surface.recommended.score} out of 100`}
+                      className="h-2.5 overflow-hidden rounded-full bg-muted"
+                      role="img"
+                    >
+                      <div className="h-full rounded-full bg-primary" style={{ width: `${surface.recommended.score}%` }} />
+                    </div>
+                    <p className="mt-2 text-sm">Recommended score {surface.recommended.score}</p>
+                    {surface.recommended.range && (
+                      <p className="text-sm text-muted-foreground">
+                        Simulated range {surface.recommended.range.low} to {surface.recommended.range.high}
+                      </p>
+                    )}
+                  </>
                 )}
                 {surface.named && (
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Named: {surface.named.score === null ? "—" : surface.named.answers < SMALL_COUNT ? `${Math.round((surface.named.score / 100) * surface.named.answers)} of ${surface.named.answers}` : surface.named.score}
-                    {surface.named.answers >= SMALL_COUNT ? ` from ${surface.named.answers} answers` : ""}
-                  </p>
-                )}
-                {surface.recommended && (
-                  <p className="mt-2 text-sm">
-                    Recommended in {surface.recommended.answers} labelled answers
-                    {surface.recommended.range && ` (simulated range ${surface.recommended.range.low} to ${surface.recommended.range.high})`}.
-                    {" "}{JUDGE_UNCHECKED}
-                  </p>
+                  <p className="mt-2 text-sm text-muted-foreground">{namedIn(surface.named.numerator, surface.named.denominator)}</p>
                 )}
               </>
             ) : (

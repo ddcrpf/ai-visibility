@@ -45,13 +45,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    # Host networking lets the page read the localhost-only Postgres port on machines
-    # where container-bridge forwarding is blocked. The page still binds to localhost checks.
-    network_mode: host
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:3000:3000"
     environment:
-      DATABASE_URL: postgresql://answerledger:answerledger@127.0.0.1:5432/answerledger
+      # Same route as the answerledger service: the published host port.
+      DATABASE_URL: postgresql://answerledger:answerledger@host.docker.internal:5432/answerledger
       APP_LOCAL_QUICKSTART: "true"
-    command: ["npx", "next", "dev", "--hostname", "127.0.0.1", "--port", "3000"]
+    command: ["npx", "next", "dev", "--hostname", "0.0.0.0", "--port", "3000"]
 
 volumes:
   answerledger-pg:

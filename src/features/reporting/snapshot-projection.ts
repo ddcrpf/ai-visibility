@@ -7,11 +7,10 @@ import { wilsonRange } from "@/server/measurement/analysis/scoring-metrics"
 import { projectCities } from "./city-projection"
 import {
   JUDGE_OFF_HELP,
-  JUDGE_UNCHECKED,
+  NEED_WEIGHT_NOTE,
   OLD_SNAPSHOT_NO_INDEX,
-  RANGE_EXPLANATION,
+  SCORE_UNAVAILABLE,
   SMALL_COUNT,
-  formatIndexRange,
 } from "./headline-copy"
 import { projectIntents } from "./intent-projection"
 import { projectPositioning } from "./positioning-projection"
@@ -75,35 +74,45 @@ function indexRangePercent(range: IndexEstimate["range"]): { low: number; high: 
   return { low: Math.round(range.low * 1000) / 10, high: Math.round(range.high * 1000) / 10 }
 }
 
+function needSum(index: IndexEstimate): number {
+  return index.byNeed.reduce((sum, need) => sum + need.sum, 0)
+}
+
 function namedFromIndex(index: IndexEstimate | undefined, fallback: Metric): NamedSummary {
   if (index) {
     return {
       score: indexPercent(index.value),
       range: indexRangePercent(index.range),
       answers: index.decided,
+      numerator: needSum(index),
+      denominator: index.decided,
       index: index.value,
     }
   }
-  return { score: percent(fallback), range: wilsonRange(fallback), answers: fallback.denominator }
+  return {
+    score: percent(fallback),
+    range: wilsonRange(fallback),
+    answers: fallback.denominator,
+    numerator: fallback.numerator,
+    denominator: fallback.denominator,
+  }
 }
 
 function recommendedFromTarget(target: TargetMetrics): RecommendedSummary | null {
   const index = target.brandIndex?.recommended
-  if (index) {
-    const score = indexPercent(index.value)
-    if (score === null && index.decided === 0) return null
-    return {
-      score: score ?? 0,
-      range: indexRangePercent(index.range),
-      answers: index.decided,
-      index: index.value,
-      decided: index.decided,
-      undecided: index.undecided,
-      labelled: index.decided + index.undecided,
-      totalAnswers: target.brandInclusion.denominator,
-    }
+  if (!index) return null
+  return {
+    score: indexPercent(index.value),
+    range: index.value === null ? null : indexRangePercent(index.range),
+    answers: index.decided,
+    numerator: needSum(index),
+    denominator: index.decided,
+    index: index.value,
+    decided: index.decided,
+    undecided: index.undecided,
+    labelled: index.decided + index.undecided,
+    totalAnswers: target.brandInclusion.denominator,
   }
-  return null
 }
 
 function unpublishedExplanation(target: TargetMetrics): string {
@@ -152,8 +161,8 @@ function measuredSurface(target: TargetMetrics): SurfaceSummary {
   const named = namedFromIndex(target.brandIndex?.named, target.brandInclusion)
   return {
     ...base,
-    score: recommended?.index !== undefined && recommended.index !== null ? recommended.score : recommended ? recommended.score : null,
-    range: recommended?.range ?? null,
+    score: recommended?.score ?? null,
+    range: recommended && (recommended.decided ?? recommended.denominator) >= SMALL_COUNT ? recommended.range : null,
     ...(recommended ? { recommended } : {}),
     named,
     mentions: target.brandInclusion.numerator,
@@ -249,26 +258,19 @@ function recommendedHeadlineScore(assistants: AssistantHeadline[]): number | nul
   const published = assistants.filter((assistant) => assistant.status === "published")
   if (published.length !== 1) return null
   const recommended = published[0].recommended
-  if (!recommended || recommended.index === null || recommended.index === undefined) return null
-  if ((recommended.decided ?? recommended.answers) < SMALL_COUNT) return null
+  if (!recommended || recommended.score === null) return null
+  if (recommended.denominator < SMALL_COUNT) return null
   return recommended.score
 }
 
 function describeAssistantRecommended(assistant: AssistantHeadline): string {
   const recommended = assistant.recommended
   if (!recommended) return `${assistant.label}: Recommended: not measured yet`
-  const decided = recommended.decided ?? recommended.answers
-  const labelled = recommended.labelled ?? recommended.answers
-  const total = recommended.totalAnswers ?? assistant.totalAnswers
-  const share = recommended.index === null || recommended.index === undefined
-    ? "no complete need-weighted score"
-    : decided < SMALL_COUNT
-      ? `${decided} decided labelled answers`
-      : `${recommended.score}%`
-  const range = formatIndexRange(recommended.range ? { low: recommended.range.low / 100, high: recommended.range.high / 100 } : null)
-  const rangeText = range ? `; simulated range ${range}` : ""
-  const partial = labelled < total ? `; ${labelled} of ${total} answers labelled` : `; ${labelled} labelled answers`
-  return `${assistant.label}: recommended ${share}${rangeText}${partial}`
+  const count = `Recommended in ${recommended.numerator} of ${recommended.denominator} answers`
+  if (recommended.score === null) return `${assistant.label}: ${SCORE_UNAVAILABLE}. ${count}`
+  if (recommended.denominator < SMALL_COUNT) return `${assistant.label}: ${count}`
+  const range = recommended.range ? `; simulated range ${recommended.range.low} to ${recommended.range.high}` : ""
+  return `${assistant.label}: recommended score ${recommended.score}${range}. ${count}. ${NEED_WEIGHT_NOTE}`
 }
 
 function describeScope(payload: ReportSnapshotPayload, assistants: AssistantHeadline[]): { takeaway: string; explanation: string; judgeHelp?: string } {
@@ -278,14 +280,11 @@ function describeScope(payload: ReportSnapshotPayload, assistants: AssistantHead
   const published = assistants.filter((assistant) => assistant.status === "published")
   const anyIndex = published.some((assistant) => assistant.recommended)
   const anyBrandIndex = payload.targets.some((target) => target.brandIndex)
-  const named = namedHeadline(payload)
-  const namedAnswers = published.reduce((sum, assistant) => sum + (assistant.named?.answers ?? 0), 0)
-  const namedHits = published.reduce((sum, assistant) => sum + Math.round(((assistant.named?.score ?? 0) / 100) * (assistant.named?.answers ?? 0)), 0)
-  const namedNote = named === null
+  const namedNumerator = published.reduce((sum, assistant) => sum + (assistant.named?.numerator ?? 0), 0)
+  const namedDenominator = published.reduce((sum, assistant) => sum + (assistant.named?.denominator ?? 0), 0)
+  const namedNote = namedDenominator === 0
     ? "Named: not scored."
-    : namedAnswers > 0 && namedAnswers < SMALL_COUNT
-      ? `Named: ${namedHits} of ${namedAnswers} (secondary; answers that mention the brand).`
-      : `Named: ${named} (secondary; answers that mention the brand).`
+    : `Named in ${namedNumerator} of ${namedDenominator} answers.`
 
   let headline: string
   let judgeHelp: string | undefined
@@ -309,10 +308,9 @@ function describeScope(payload: ReportSnapshotPayload, assistants: AssistantHead
       ? ` Not scored: ${omitted.map((target) => `${targetLabel(target.targetKey)} (${target.status === "failed" ? "planned but failed" : target.status})`).join(", ")}.`
       : ""
   const partialNote = partial ? " This report is partial." : ""
-  const recommendedNote = anyIndex ? ` ${JUDGE_UNCHECKED} ${RANGE_EXPLANATION}` : ""
   return {
     takeaway: `${partial ? "Partial report. " : ""}${headline}`,
-    explanation: `${measured} ${namedNote}${recommendedNote}${omittedNote}${partialNote} Estimates come from provider APIs, not consumer-app observations.`,
+    explanation: `${measured} ${namedNote}${omittedNote}${partialNote} Estimates come from provider APIs, not consumer-app observations.`,
     ...(judgeHelp ? { judgeHelp } : {}),
   }
 }

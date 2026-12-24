@@ -19,9 +19,14 @@ export interface ReportScope {
 
 /** How often labelled discovery answers recommend the brand, as opposed to only naming it. */
 export interface RecommendedSummary {
-  score: number
+  /** Need-weighted score in 0–100. Null when the score could not be calculated. */
+  score: number | null
   range: { low: number; high: number } | null
   answers: number
+  /** Answers that recommended the brand. */
+  numerator: number
+  /** Decided answers behind the count. */
+  denominator: number
   /** Need-weighted index in 0–1, when the snapshot stored brandIndex. */
   index?: number | null
   decided?: number
@@ -34,6 +39,8 @@ export interface NamedSummary {
   score: number | null
   range: { low: number; high: number } | null
   answers: number
+  numerator: number
+  denominator: number
   index?: number | null
 }
 

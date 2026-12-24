@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { namedIn, recommendedIn } from "@/features/reporting/headline-copy"
 import type { CitySummary } from "@/features/reporting/types"
 
 export function CityBreakdown({ cities }: { cities?: CitySummary[] }) {
@@ -10,7 +11,7 @@ export function CityBreakdown({ cities }: { cities?: CitySummary[] }) {
       <CardHeader>
         <CardTitle>Recommended by city</CardTitle>
         <CardDescription>
-          Recommended is the headline when answers are labelled. Named is shown beside it. Each city is weighted equally.
+          Each city shows how many answers recommended the brand. Named is shown beside it.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -20,25 +21,16 @@ export function CityBreakdown({ cities }: { cities?: CitySummary[] }) {
               <h3 className="font-medium">{city.name}</h3>
               {city.recommended ? (
                 <span className="font-semibold tabular-nums">
-                  Recommended {city.recommended.answers < 20 ? `${city.recommended.answers} labelled` : city.recommended.score}
+                  {recommendedIn(city.recommended.numerator, city.recommended.denominator)}
                 </span>
               ) : (
                 <Badge variant="secondary">Recommended: not measured yet</Badge>
               )}
             </div>
             {city.named && (
-              <p className="text-sm text-muted-foreground">
-                Named: {city.named.score === null ? "—" : city.named.answers < 20 ? `${Math.round((city.named.score / 100) * city.named.answers)} of ${city.named.answers}` : city.named.score} from {city.named.answers} discovery answers.
-              </p>
+              <p className="text-sm text-muted-foreground">{namedIn(city.named.numerator, city.named.denominator)}</p>
             )}
             <p className="text-sm text-muted-foreground">Based on {city.answers} discovery answers.</p>
-            {city.recommended && (
-              <p className="text-sm">
-                Recommended in {city.recommended.answers} labelled answers
-                {city.recommended.range && ` (range ${city.recommended.range.low} to ${city.recommended.range.high})`}.
-                The judge has not been checked against human labels.
-              </p>
-            )}
             <EvidenceList
               empty="No competitor named."
               items={city.competitors.map((entry) => `${entry.name} (${entry.coverage}%)`)}

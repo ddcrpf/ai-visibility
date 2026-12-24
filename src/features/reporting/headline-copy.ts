@@ -1,4 +1,4 @@
-/** Counts below this are shown as counts, not as a confident percentage. */
+/** Counts below this are shown as counts only. */
 export const SMALL_COUNT = 20
 
 export const JUDGE_UNCHECKED =
@@ -13,15 +13,31 @@ export const RANGE_EXPLANATION =
 export const OLD_SNAPSHOT_NO_INDEX =
   "Recommended: not measured yet. This snapshot has no need-weighted recommended score."
 
-export function formatShare(numerator: number, denominator: number): string {
-  if (denominator <= 0) return "no labelled answers"
-  if (denominator < SMALL_COUNT) return `${numerator} of ${denominator}`
-  const percent = Math.round((numerator / denominator) * 100)
-  return `${percent}% (${numerator} of ${denominator})`
+export const SCORE_UNAVAILABLE =
+  "Recommended: score not available, some questions have no decided answer yet"
+
+export const NEED_WEIGHT_NOTE =
+  "The score weights each need equally, so it can differ from the raw share of answers."
+
+export function recommendedIn(numerator: number, denominator: number): string {
+  return `Recommended in ${numerator} of ${denominator} answers`
 }
 
-export function formatIndexPercent(value: number | null): string {
-  return value === null ? "—" : `${Math.round(value * 100)}`
+export function namedIn(numerator: number, denominator: number): string {
+  return `Named in ${numerator} of ${denominator} answers`
+}
+
+export function absentIn(namedNumerator: number, denominator: number): string {
+  return `Absent in ${denominator - namedNumerator} of ${denominator} answers`
+}
+
+export function coverageSentence(unlabelled: number, unclear: number): string | null {
+  if (unlabelled <= 0 && unclear <= 0) return null
+  if (unlabelled > 0 && unclear > 0) {
+    return `${unlabelled} ${unlabelled === 1 ? "answer is" : "answers are"} not labelled, and ${unclear} labelled ${unclear === 1 ? "answer was" : "answers were"} unclear and left out of the count.`
+  }
+  if (unlabelled > 0) return `${unlabelled} ${unlabelled === 1 ? "answer is" : "answers are"} not labelled.`
+  return `${unclear} labelled ${unclear === 1 ? "answer was" : "answers were"} unclear and left out of the count.`
 }
 
 export function formatIndexRange(range: { low: number; high: number } | null): string | null {

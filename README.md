@@ -20,12 +20,19 @@ Postgres comes up locally. The `answerledger` service runs the sunscreen demo in
 
 ![Dry run of the sunscreen demo](docs/assets/quickstart.gif)
 
-The same command on the host, after `npm ci`. Start Postgres first (`docker compose up postgres dashboard`), set `DATABASE_URL` to that database, and set `APP_LOCAL_QUICKSTART=true` before opening the page:
+Docker only: `docker compose up` starts Postgres, runs the dry run, and leaves the results page at `http://127.0.0.1:3000/quickstart`.
+
+Host route, after `npm ci`. Start only Postgres, then run the quickstart and the app on the host:
 
 ```bash
+docker compose up postgres
+export DATABASE_URL=postgresql://answerledger:answerledger@127.0.0.1:5432/answerledger
+export APP_LOCAL_QUICKSTART=true
 npm run quickstart -- --dry-run
-npx tsx scripts/quickstart.ts --help
+npm run dev
 ```
+
+Then open `http://127.0.0.1:3000/quickstart`. `npx tsx scripts/quickstart.ts --help` lists the other flags.
 
 ### A paid run
 

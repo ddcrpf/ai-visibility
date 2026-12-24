@@ -137,8 +137,15 @@ describe("dashboard honesty", () => {
     }))
 
     expect(screen.getByText(/Recommended is scored per assistant, not blended/)).toBeVisible()
-    expect(screen.getAllByText(/OpenAI API \(web search\)/).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/Anthropic API \(web search\)/).length).toBeGreaterThan(0)
+    const openai = screen.getAllByText("Recommended score 25").map((node) => node.closest("li")).find(Boolean)
+    const anthropic = screen.getAllByText("Recommended score 75").map((node) => node.closest("li")).find(Boolean)
+    expect(openai).toHaveTextContent("OpenAI API (web search) · estimate")
+    expect(openai).toHaveTextContent("Recommended in 6 of 24 answers")
+    expect(anthropic).toHaveTextContent("Anthropic API (web search) · estimate")
+    expect(anthropic).toHaveTextContent("Recommended in 18 of 24 answers")
+    expect(openai).not.toHaveTextContent("Recommended score 75")
+    expect(anthropic).not.toHaveTextContent("Recommended score 25")
+    expect(screen.queryByText(/Recommended score 50/)).not.toBeInTheDocument()
   })
 
   it("shows only the fake target and labels it fake", () => {
@@ -164,6 +171,26 @@ describe("dashboard honesty", () => {
     }))
 
     expect(screen.getAllByText(/planned but failed/i).length).toBeGreaterThan(0)
+  })
+
+  it("ranks the brand and a rival by the same named calculation", () => {
+    renderReport(payload({
+      brand: "Northstar",
+      targets: [target("openai-web-search", {
+        planned: 24, observed: 24,
+        brandInclusion: metric(20, 24),
+        competitorInclusion: { c1: metric(18, 24) },
+        brandIndex: { named: index(0.5, 24), recommended: index(0.25, 24) },
+        brandRecommended: metric(6, 24),
+      })],
+      overall: { brandInclusion: metric(20, 24), includedTargets: ["openai-web-search"] },
+    }))
+
+    expect(screen.getByRole("row", { name: /Northstar/ })).toHaveTextContent("#1")
+    expect(screen.getByRole("row", { name: /Northstar/ })).toHaveTextContent("83%")
+    expect(screen.getByRole("row", { name: /Harbor/ })).toHaveTextContent("#2")
+    expect(screen.getByRole("row", { name: /Harbor/ })).toHaveTextContent("75%")
+    expect(screen.getByRole("row", { name: /Northstar/ })).not.toHaveTextContent("50%")
   })
 
   it("shows the real brand on the coverage chart and never Sample Brand", () => {
@@ -203,5 +230,13 @@ describe("workspace and brand empty states", () => {
     render(<ProductList brandName={null} plan="starter" products={[]} />)
     expect(screen.getByText("No brand yet")).toBeVisible()
     expect(screen.queryByText("Sample Brand")).not.toBeInTheDocument()
+  })
+
+  it("labels the sample brand and named score on the products page", () => {
+    render(<ProductList brandName="Sample Brand" namedScore={67} plan="starter" products={[]} sample />)
+    expect(screen.getByText("Sample Brand")).toBeVisible()
+    expect(screen.getByText("Sample")).toBeVisible()
+    expect(screen.getByText("67 named")).toBeVisible()
+    expect(screen.getByText("Sample report, not a measurement.")).toBeVisible()
   })
 })

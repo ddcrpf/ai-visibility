@@ -17,15 +17,19 @@ export function summarizeQuickstart(run: QuickstartRunView): {
   recommended: number
   labelled: number
   answers: number
+  brandResultsMissing: boolean
 } {
   const groups = new Map<string, CountRow>()
+  let brandResultsMissing = false
   for (const answer of run.answers) {
     const city = answer.city ?? "all"
     const key = `${city}::${answer.collectorId}`
     const row = groups.get(key) ?? { city, collectorId: answer.collectorId, answers: 0, named: 0, recommended: 0, labelled: 0, failed: 0 }
     row.answers += 1
     if (answer.error) row.failed += 1
-    if (answer.labels) {
+    const known = Boolean(answer.labels) && answer.named !== null && answer.recommended !== null
+    if (answer.labels && !known) brandResultsMissing = true
+    if (known) {
       row.labelled += 1
       if (answer.named) row.named += 1
       if (answer.recommended === "yes") row.recommended += 1
@@ -40,5 +44,6 @@ export function summarizeQuickstart(run: QuickstartRunView): {
     recommended: rows.reduce((sum, row) => sum + row.recommended, 0),
     labelled: rows.reduce((sum, row) => sum + row.labelled, 0),
     answers: run.answers.length,
+    brandResultsMissing,
   }
 }

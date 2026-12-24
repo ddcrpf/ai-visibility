@@ -20,19 +20,25 @@ type ProductListProps = {
   plan: "starter" | "pro" | "agency" | "enterprise"
   brandName?: string | null
   namedScore?: number | null
+  sample?: boolean
 }
 
-export function ProductList({ products, plan, brandName, namedScore }: ProductListProps) {
+export function ProductList({ products, plan, brandName, namedScore, sample = false }: ProductListProps) {
   const title = brandName?.trim() || "No brand yet"
   return (
     <div className="space-y-5">
       <Card>
         <CardHeader>
           <CardTitle>{title}</CardTitle>
-          <CardDescription>{brandName ? "Parent brand visibility report" : "Start a report to measure a brand."}</CardDescription>
-          {namedScore !== null && namedScore !== undefined && (
-            <CardAction><Badge variant="secondary">{namedScore} named</Badge></CardAction>
-          )}
+          <CardDescription>{sample ? "Sample report, not a measurement." : brandName ? "Parent brand visibility report" : "Start a report to measure a brand."}</CardDescription>
+          <CardAction>
+            <span className="flex items-center gap-2">
+              {sample && <Badge variant="outline">Sample</Badge>}
+              {namedScore !== null && namedScore !== undefined && (
+                <Badge variant="secondary">{namedScore} named</Badge>
+              )}
+            </span>
+          </CardAction>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">

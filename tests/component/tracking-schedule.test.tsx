@@ -46,14 +46,14 @@ describe("tracking schedule settings", () => {
 
 describe("tracked report summary", () => {
   it("labels a tracked report and shows a drop as a signed decrease", () => {
-    render(<VisibilitySummary report={{ ...rapidReportFixture, sample: false, recommendedMeasured: true, kind: "scheduled", scoreChange: -4, assistants: [{ targetKey: "openai-web-search", label: "OpenAI API (web search) · estimate", fake: false, status: "published", planned: 10, observed: 10, failed: 0, recommended: { score: 40, range: { low: 20, high: 60 }, answers: 24, numerator: 10, denominator: 24, index: 0.4, decided: 24, labelled: 24, totalAnswers: 24 }, named: { score: 60, range: null, answers: 24, numerator: 14, denominator: 24 }, labelledAnswers: 24, totalAnswers: 24 }] }} />)
+    render(<VisibilitySummary report={{ ...rapidReportFixture, sample: false, recommendedMeasured: true, kind: "scheduled", score: 40, scoreChange: -4, assistants: [{ targetKey: "openai-web-search", label: "OpenAI API (web search) · estimate", fake: false, status: "published", planned: 10, observed: 10, failed: 0, recommended: { score: 40, range: { low: 20, high: 60 }, answers: 24, numerator: 10, denominator: 24, index: 0.4, decided: 24, labelled: 24, totalAnswers: 24 }, named: { score: 60, range: null, answers: 24, numerator: 14, denominator: 24 }, labelledAnswers: 24, totalAnswers: 24 }] }} />)
 
     expect(screen.getByText("Tracked report")).toBeVisible()
     expect(screen.getByText("-4 points since the last comparable report")).toBeVisible()
   })
 
   it("shows an increase with a plus sign", () => {
-    render(<VisibilitySummary report={{ ...rapidReportFixture, sample: false, recommendedMeasured: true, scoreChange: 3, assistants: [{ targetKey: "openai-web-search", label: "OpenAI API (web search) · estimate", fake: false, status: "published", planned: 10, observed: 10, failed: 0, recommended: { score: 40, range: { low: 20, high: 60 }, answers: 24, numerator: 10, denominator: 24, index: 0.4, decided: 24, labelled: 24, totalAnswers: 24 }, named: { score: 60, range: null, answers: 24, numerator: 14, denominator: 24 }, labelledAnswers: 24, totalAnswers: 24 }] }} />)
+    render(<VisibilitySummary report={{ ...rapidReportFixture, sample: false, recommendedMeasured: true, score: 40, scoreChange: 3, assistants: [{ targetKey: "openai-web-search", label: "OpenAI API (web search) · estimate", fake: false, status: "published", planned: 10, observed: 10, failed: 0, recommended: { score: 40, range: { low: 20, high: 60 }, answers: 24, numerator: 10, denominator: 24, index: 0.4, decided: 24, labelled: 24, totalAnswers: 24 }, named: { score: 60, range: null, answers: 24, numerator: 14, denominator: 24 }, labelledAnswers: 24, totalAnswers: 24 }] }} />)
 
     expect(screen.getByText("+3 points since the last comparable report")).toBeVisible()
   })

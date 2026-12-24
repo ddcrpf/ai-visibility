@@ -42,6 +42,35 @@ describe("quickstart results page", () => {
     expect(screen.queryByText(/Couldn't connect to the database/)).not.toBeInTheDocument()
   })
 
+  it("does not treat labels that omit the brand as zero named and recommended", () => {
+    render(<QuickstartResults databaseConfigured run={{
+      ...dryRun,
+      answers: [{ ...dryRun.answers[0], named: null, recommended: null }],
+    }} />)
+
+    expect(screen.getByText("This run was saved before brand results were stored. Run the quickstart again to see them.")).toBeVisible()
+    expect(screen.getByText("Named: unknown")).toBeVisible()
+    expect(screen.getByText("Recommended: unknown")).toBeVisible()
+  })
+
+  it("does not treat a run saved before brand results as zero named and recommended", () => {
+    render(<QuickstartResults databaseConfigured run={{
+      ...dryRun,
+      brandId: null,
+      brandName: null,
+      answers: [{
+        ...dryRun.answers[0],
+        named: null,
+        recommended: null,
+      }],
+    }} />)
+
+    expect(screen.getByText("This run was saved before brand results were stored. Run the quickstart again to see them.")).toBeVisible()
+    expect(screen.queryByText("Named: 0 of 1 labelled answers")).not.toBeInTheDocument()
+    expect(screen.queryByText("Recommended: 0 of 1 labelled answers")).not.toBeInTheDocument()
+    expect(screen.queryByText("Labelled: 1 of 1")).not.toBeInTheDocument()
+  })
+
   it("says the database could not be reached, without showing the connection string", () => {
     render(<QuickstartResults databaseConfigured databaseError run={null} />)
 

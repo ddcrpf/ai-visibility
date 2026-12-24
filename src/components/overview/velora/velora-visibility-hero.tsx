@@ -54,7 +54,7 @@ export function VeloraVisibilityHero({ report }: { report: VisibilityReport }) {
                 </Link>
               </Button>
             )}
-            {report.scoreChange !== null && (
+            {report.score !== null && report.scoreChange !== null && (
               <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700">
                 <TrendingUp className="size-4" aria-hidden="true" />
                 {report.scoreChange} points since last run

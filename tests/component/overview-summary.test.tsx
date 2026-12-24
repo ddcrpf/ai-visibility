@@ -16,6 +16,7 @@ describe("overview summary", () => {
     expect(screen.getByText("20 questions")).toBeVisible()
     expect(screen.getByText("Rapid run")).toBeVisible()
     expect(screen.queryByText(/consumer sampling|internal stage|raw prompt/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/points since/)).not.toBeInTheDocument()
   })
 
   it("renders useful metrics and named surface values", () => {

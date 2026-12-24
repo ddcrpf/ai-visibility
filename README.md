@@ -29,10 +29,12 @@ docker compose up postgres
 export DATABASE_URL=postgresql://answerledger:answerledger@127.0.0.1:5432/answerledger
 export APP_LOCAL_QUICKSTART=true
 npm run quickstart -- --dry-run
-npm run dev
+npm run dev -- --hostname 127.0.0.1
 ```
 
 Then open `http://127.0.0.1:3000/quickstart`. `npx tsx scripts/quickstart.ts --help` lists the other flags.
+
+The results page checks the request Host header. That check is not a login. Bind the host route to `127.0.0.1`, and never set `APP_LOCAL_QUICKSTART` on a server other people can reach.
 
 ### A paid run
 

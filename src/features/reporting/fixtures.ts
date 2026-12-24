@@ -13,7 +13,7 @@ export const rapidReportFixture: VisibilityReport = {
     surfaces: ["chatgpt", "google-ai-overviews", "claude"],
   },
   score: null,
-  scoreChange: 6,
+  scoreChange: null,
   takeaway: "Sample report. Recommended: not measured yet.",
   explanation: "This is a sample report, not a measurement. Named coverage is shown only as a sample. Sample Brand appears consistently for AI visibility research, with the strongest recognition on ChatGPT.",
   sample: true,

@@ -44,6 +44,9 @@ function RunView({ run }: { run: QuickstartRunView }) {
           This is a dry run. The answers are canned. No provider was called.
         </p>
       )}
+      {summary.brandResultsMissing && (
+        <p>This run was saved before brand results were stored. Run the quickstart again to see them.</p>
+      )}
       <section className="rounded-lg border p-4">
         <h2 className="text-lg font-medium">Run summary</h2>
         <ul className="mt-2 space-y-1 text-sm">
@@ -52,8 +55,17 @@ function RunView({ run }: { run: QuickstartRunView }) {
           <li>Status: {run.status}</li>
           <li>Answers: {summary.answers}</li>
           <li>Labelled: {summary.labelled} of {summary.answers}</li>
-          <li>Named: {summary.named} of {summary.labelled} labelled answers</li>
-          <li>Recommended: {summary.labelled === 0 ? "not measured yet" : `${summary.recommended} of ${summary.labelled} labelled answers`}</li>
+          {summary.brandResultsMissing ? (
+            <>
+              <li>Named: unknown</li>
+              <li>Recommended: unknown</li>
+            </>
+          ) : (
+            <>
+              <li>Named: {summary.named} of {summary.labelled} labelled answers</li>
+              <li>Recommended: {summary.labelled === 0 ? "not measured yet" : `${summary.recommended} of ${summary.labelled} labelled answers`}</li>
+            </>
+          )}
           <li>Cost: ${run.spentUsd.toFixed(4)} (estimate ${run.estimateUsd.toFixed(4)})</li>
         </ul>
       </section>

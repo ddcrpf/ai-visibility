@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import { summarizeQuickstart } from "@/features/quickstart/summarize"
-import { loadQuickstartPage, localQuickstartAllowed, readLatestQuickstartRun } from "@/server/measurement/quickstart/read-results"
+import { poolConfigFor } from "@/server/db/pool"
+import { loadQuickstartPage, localQuickstartAllowed, quickstartReadPoolConfig, readLatestQuickstartRun } from "@/server/measurement/quickstart/read-results"
 import type { QuickstartRunView } from "@/server/measurement/quickstart/read-results"
 
 const dryRun: QuickstartRunView = {
@@ -45,9 +46,19 @@ describe("quickstart results", () => {
     expect(summarizeQuickstart({ ...dryRun, answers: [] })).toMatchObject({ answers: 0, labelled: 0, named: 0, recommended: 0, rows: [] })
   })
 
+  it("leaves answers with unknown brand results out of the labelled denominators", () => {
+    const unknown = {
+      ...dryRun,
+      brandId: null,
+      answers: dryRun.answers.map((answer) => ({ ...answer, named: null, recommended: null })),
+    }
+    expect(summarizeQuickstart(unknown)).toMatchObject({ answers: 2, labelled: 0, named: 0, recommended: 0 })
+  })
+
   it("allows the results page only on localhost when the local flag is set", () => {
     expect(localQuickstartAllowed({ APP_LOCAL_QUICKSTART: "true" }, "127.0.0.1:3000")).toBe(true)
     expect(localQuickstartAllowed({ APP_LOCAL_QUICKSTART: "true" }, "localhost:3000")).toBe(true)
+    expect(localQuickstartAllowed({ APP_LOCAL_QUICKSTART: "true" }, "[::1]:3000")).toBe(true)
     expect(localQuickstartAllowed({ APP_LOCAL_QUICKSTART: "true" }, "example.com")).toBe(false)
     expect(localQuickstartAllowed({}, "127.0.0.1:3000")).toBe(false)
   })
@@ -72,5 +83,15 @@ describe("quickstart results", () => {
 
   it("throws when Postgres cannot be reached", async () => {
     await expect(readLatestQuickstartRun("postgresql://answerledger:secret-password@127.0.0.1:1/answerledger")).rejects.toThrow()
+  })
+
+  it("gives the results-page database read finite timeouts without changing the shared pool", () => {
+    const url = "postgresql://answerledger:answerledger@127.0.0.1:5432/answerledger"
+    expect(quickstartReadPoolConfig(url)).toMatchObject({
+      connectionTimeoutMillis: 5_000,
+      query_timeout: 5_000,
+    })
+    expect(poolConfigFor(url)).not.toHaveProperty("connectionTimeoutMillis")
+    expect(poolConfigFor(url)).not.toHaveProperty("query_timeout")
   })
 })

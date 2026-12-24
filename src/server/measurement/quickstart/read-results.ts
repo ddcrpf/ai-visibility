@@ -45,13 +45,24 @@ function brandFlags(labels: AnswerLabels | null, brandId: string | null): { name
   return { named: entity.named, recommended: strictOutcome(entity) }
 }
 
+/** Finite timeouts for the local results page only. The shared application pool is unchanged. */
+export const QUICKSTART_READ_TIMEOUT_MS = 5_000
+
+export function quickstartReadPoolConfig(connectionString: string) {
+  return {
+    ...poolConfigFor(connectionString),
+    connectionTimeoutMillis: QUICKSTART_READ_TIMEOUT_MS,
+    query_timeout: QUICKSTART_READ_TIMEOUT_MS,
+  }
+}
+
 export async function readLatestQuickstartRun(connectionString: string): Promise<QuickstartRunView | null> {
-  const pool = new Pool(poolConfigFor(connectionString))
+  const pool = new Pool(quickstartReadPoolConfig(connectionString))
   try {
     await pool.query(schemaSql)
     const run = await pool.query(
       `select id, name, status, dry_run, estimate_usd, spent_usd, brand_id, brand_name, created_at
-       from quickstart_runs order by created_at desc limit 1`,
+       from quickstart_runs order by updated_at desc nulls last, created_at desc, id desc limit 1`,
     )
     const row = run.rows[0]
     if (!row) return null
@@ -110,9 +121,20 @@ export async function loadQuickstartPage(
   }
 }
 
+function requestHostname(host: string): string | null {
+  const trimmed = host.trim().toLowerCase()
+  if (!trimmed) return null
+  if (trimmed.startsWith("[")) {
+    const end = trimmed.indexOf("]")
+    if (end === -1) return null
+    return trimmed.slice(1, end)
+  }
+  return trimmed.split(":")[0] || null
+}
+
 export function localQuickstartAllowed(env: Record<string, string | undefined>, host: string | null): boolean {
   if (env.APP_LOCAL_QUICKSTART !== "true") return false
   if (!host) return false
-  const hostname = host.split(":")[0]?.toLowerCase()
-  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]" || hostname === "::1"
+  const hostname = requestHostname(host)
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1"
 }

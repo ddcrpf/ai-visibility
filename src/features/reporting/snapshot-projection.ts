@@ -175,11 +175,8 @@ function publishedTargets(payload: ReportSnapshotPayload): TargetMetrics[] {
   return payload.targets.filter((target) => target.status === "published")
 }
 
+/** Named coverage used beside rivals: equal-city mean when the snapshot has one, else the pooled fraction. */
 function namedHeadline(payload: ReportSnapshotPayload): number | null {
-  const published = publishedTargets(payload)
-  if (published.length === 1 && published[0].brandIndex?.named.value !== null && published[0].brandIndex?.named.value !== undefined) {
-    return indexPercent(published[0].brandIndex.named.value)
-  }
   const { cityMean: mean, brandInclusion } = payload.overall
   const value = mean === undefined ? brandInclusion.value : mean
   return value === null ? null : Math.round(value * 100)

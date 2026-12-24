@@ -124,6 +124,28 @@ describe("projectSnapshot", () => {
     expect(report.outcomes).toEqual([])
   })
 
+  it("ranks the brand by pooled named coverage, not the need-weighted named index", () => {
+    const report = projectSnapshot(payload({
+      brand: "Northstar",
+      targets: [target("openai-web-search", {
+        planned: 24, observed: 24,
+        brandInclusion: metric(20, 24),
+        competitorInclusion: { c1: metric(18, 24) },
+        brandIndex: {
+          named: { value: 0.5, range: { low: 0.4, high: 0.6 }, decided: 24, undecided: 0, ifUndecidedHigh: 0.5, ifUndecidedLow: 0.5, missing: [], byCity: [], byNeed: [{ need: "need", value: 0.5, decided: 24, undecided: 0, sum: 12 }] },
+          recommended: { value: 0.25, range: { low: 0.15, high: 0.35 }, decided: 24, undecided: 0, ifUndecidedHigh: 0.25, ifUndecidedLow: 0.25, missing: [], byCity: [], byNeed: [{ need: "need", value: 0.25, decided: 24, undecided: 0, sum: 6 }] },
+        },
+      })],
+      overall: { brandInclusion: metric(20, 24), includedTargets: ["openai-web-search"] },
+    }), defaultReportFilters, { c1: "Harbor" })
+
+    expect(report.namedScore).toBe(83)
+    expect(report.competitors.map((competitor) => [competitor.rank, competitor.brand, competitor.coverage])).toEqual([
+      [1, "Northstar", 83],
+      [2, "Harbor", 75],
+    ])
+  })
+
   it("ranks the brand and rivals by the same equal-city estimator", () => {
     const city = (id: string, brand: [number, number], rival: [number, number]) => ({
       city: id, observed: brand[1], brandInclusion: metric(...brand), competitorInclusion: { c1: metric(...rival) },

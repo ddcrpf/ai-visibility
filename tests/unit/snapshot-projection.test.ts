@@ -50,21 +50,19 @@ function payload(overrides: Partial<ReportSnapshotPayload> = {}): ReportSnapshot
 const names = { c1: "Globex", c2: "Initech" }
 
 describe("projectSnapshot", () => {
-  it("labels surfaces as API-backed estimates and keeps Google unavailable", () => {
+  it("labels surfaces as API-backed estimates and shows only measured assistants", () => {
     const report = projectSnapshot(payload(), defaultReportFilters, names)
     const byId = Object.fromEntries(report.surfaces.map((surface) => [surface.id, surface]))
 
-    expect(byId.chatgpt).toMatchObject({ label: "OpenAI API (web search) · estimate", score: 60, availability: "available" })
-    expect(byId.claude).toMatchObject({ label: "Anthropic API (web search) · estimate", score: 20, availability: "available" })
-    expect(byId["google-ai-overviews"]).toMatchObject({
-      score: null,
-      availability: "unavailable",
-      explanation: "No approved answer-level source yet",
-    })
-    expect(report.score).toBe(40)
+    expect(byId["openai-web-search"]).toMatchObject({ label: "OpenAI API (web search) · estimate", availability: "available" })
+    expect(byId["anthropic-web-search"]).toMatchObject({ label: "Anthropic API (web search) · estimate", availability: "available" })
+    expect(byId["google-ai-overviews"]).toBeUndefined()
+    expect(report.score).toBeNull()
+    expect(report.namedScore).toBe(40)
     expect(report.kind).toBe("rapid")
-    expect(report.takeaway).toContain("API-backed estimate")
-    expect(report.explanation).toContain("Based on OpenAI API (web search) · estimate, Anthropic API (web search) · estimate.")
+    expect(report.takeaway).toContain("Recommended: not measured yet")
+    expect(report.takeaway).not.toMatch(/named in \d+%/)
+    expect(report.explanation).toContain("Measured: OpenAI API (web search) · estimate, Anthropic API (web search) · estimate.")
     expect(report.explanation).not.toContain("web-search")
   })
 
@@ -81,12 +79,12 @@ describe("projectSnapshot", () => {
       defaultReportFilters,
       names,
     )
-    const claude = report.surfaces.find((surface) => surface.id === "claude")
+    const claude = report.surfaces.find((surface) => surface.id === "anthropic-web-search")
 
     expect(claude).toMatchObject({ score: null, availability: "unavailable" })
     expect(claude?.explanation).toContain("failed")
     expect(report.explanation).toMatch(/partial/i)
-    expect(report.explanation).toContain("Not scored: Anthropic API (web search) · estimate (failed).")
+    expect(report.explanation).toContain("Not scored: Anthropic API (web search) · estimate (planned but failed).")
     expect(report.explanation).not.toContain("web-search")
     expect(report.takeaway).toMatch(/partial/i)
   })
@@ -103,11 +101,12 @@ describe("projectSnapshot", () => {
       defaultReportFilters,
       names,
     )
-    const claude = report.surfaces.find((surface) => surface.id === "claude")
+    const claude = report.surfaces.find((surface) => surface.id === "anthropic-web-search")
 
     expect(claude?.score).toBeNull()
-    expect(claude?.explanation).toBe("Not enough successful answers to publish (observed 4 of 10)")
-    expect(report.score).toBe(60)
+    expect(claude?.explanation).toBe("Planned but not published: not enough successful answers (observed 4 of 10)")
+    expect(report.namedScore).toBe(60)
+    expect(report.score).toBeNull()
   })
 
   it("does not fabricate position, framing, sentiment, changes or trend", () => {
@@ -135,7 +134,9 @@ describe("projectSnapshot", () => {
       overall: { brandInclusion: metric(1, 4), includedTargets: ["openai-web-search"], cityMean: 0.5 },
     }), defaultReportFilters, names)
 
-    expect(report.score).toBe(50)
+    expect(report.score).toBeNull()
+    expect(report.namedScore).toBe(50)
+    expect(report.rivalMeasureLabel).toBe("Named")
     const byBrand = Object.fromEntries(report.competitors.map((c) => [c.brand, c.coverage]))
     expect(byBrand).toMatchObject({ Acme: 50, Globex: 50 })
   })
@@ -148,6 +149,7 @@ describe("projectSnapshot", () => {
       [2, "Globex", 20, false],
       [3, "Initech", 10, false],
     ])
+    expect(report.rivalMeasureLabel).toBe("Named")
     expect(report.competitors[0].shareOfVoice).toBe(30)
     expect(report.competitors[1].shareOfVoice).toBeNull()
     expect(report.metrics.mentions).toBe(8)
@@ -160,10 +162,10 @@ describe("projectSnapshot", () => {
     expect(report.sources).toEqual([{ label: "Cited domains", count: 8, share: 100, domains: ["g2.com"] }])
   })
 
-  it("limits surfaces to the selected filters", () => {
+  it("shows the assistants that were measured, not the default filter list", () => {
     const report = projectSnapshot(payload(), { ...defaultReportFilters, surfaces: ["claude"] }, names)
 
-    expect(report.surfaces.map((surface) => surface.id)).toEqual(["claude"])
+    expect(report.surfaces.map((surface) => surface.id)).toEqual(["openai-web-search", "anthropic-web-search"])
   })
 
   it("yields a null score when nothing is published", () => {
@@ -228,7 +230,7 @@ describe("intent and positioning projection", () => {
     expect(report.positioning?.groups).toEqual([{
       id: "all", name: null,
       answers: [{
-        id: "t1", question: "Is Acme safe?", surface: "ChatGPT", verdict: null,
+        id: "t1", question: "Is Acme safe?", surface: "OpenAI API (web search) · estimate", verdict: null,
         quotes: [{ text: "Acme is safe to use.", sources: [{ title: "example.com", domain: "example.com", url: "https://www.example.com/a" }] }],
       }],
     }])

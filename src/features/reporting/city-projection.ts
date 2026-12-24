@@ -31,16 +31,18 @@ function topCompetitors(city: CityMetrics, names: Record<string, string>): CityS
 }
 
 /**
- * Evidence grouped by city: the score, the configured competitors assistants named there, the other businesses they
- * recommended (absent on snapshots before entities-v2) and the domains they cited.
+ * Evidence grouped by city: recommended when labelled, named as the secondary count, the configured competitors
+ * assistants named there, the other businesses they recommended (absent on snapshots before entities-v2) and the
+ * domains they cited.
  */
 export function projectCities(cities: readonly CityMetrics[] | undefined, names: Record<string, string>): CitySummary[] {
   return (cities ?? []).map((city) => ({
     id: city.city,
     name: cityName(city.city),
-    score: percent(city.brandInclusion),
-    range: wilsonRange(city.brandInclusion),
+    score: city.brandRecommended ? percent(city.brandRecommended) : null,
+    range: city.brandRecommended ? wilsonRange(city.brandRecommended) : null,
     ...recommendedSummary(city.brandRecommended),
+    named: { score: percent(city.brandInclusion), range: wilsonRange(city.brandInclusion), answers: city.brandInclusion.denominator },
     answers: city.brandInclusion.denominator,
     competitors: topCompetitors(city, names),
     alsoRecommended: (city.discovered ?? []).slice(0, TOP_DISCOVERED),

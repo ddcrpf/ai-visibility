@@ -8,9 +8,9 @@ export function CityBreakdown({ cities }: { cities?: CitySummary[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Visibility by city</CardTitle>
+        <CardTitle>Recommended by city</CardTitle>
         <CardDescription>
-          The overall score weights each city equally. Below it, what AI assistants told buyers in each city.
+          Recommended is the headline when answers are labelled. Named is shown beside it. Each city is weighted equally.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -18,33 +18,25 @@ export function CityBreakdown({ cities }: { cities?: CitySummary[] }) {
           <section aria-label={city.name} className="space-y-3 rounded-lg border p-4" key={city.id}>
             <div className="flex items-center justify-between gap-4">
               <h3 className="font-medium">{city.name}</h3>
-              {city.score === null ? (
-                <Badge variant="secondary">No score</Badge>
-              ) : (
+              {city.recommended ? (
                 <span className="font-semibold tabular-nums">
-                  {city.score}
-                  {city.range && (
-                    <span className="ml-2 text-sm font-normal text-muted-foreground">
-                      likely {city.range.low} to {city.range.high}
-                    </span>
-                  )}
+                  Recommended {city.recommended.answers < 20 ? `${city.recommended.answers} labelled` : city.recommended.score}
                 </span>
+              ) : (
+                <Badge variant="secondary">Recommended: not measured yet</Badge>
               )}
             </div>
-            {city.score !== null && (
-              <div
-                aria-label={`${city.name} visibility ${city.score} out of 100`}
-                className="h-2.5 overflow-hidden rounded-full bg-muted"
-                role="img"
-              >
-                <div className="h-full rounded-full bg-primary" style={{ width: `${city.score}%` }} />
-              </div>
+            {city.named && (
+              <p className="text-sm text-muted-foreground">
+                Named: {city.named.score === null ? "—" : city.named.answers < 20 ? `${Math.round((city.named.score / 100) * city.named.answers)} of ${city.named.answers}` : city.named.score} from {city.named.answers} discovery answers.
+              </p>
             )}
             <p className="text-sm text-muted-foreground">Based on {city.answers} discovery answers.</p>
             {city.recommended && (
               <p className="text-sm">
-                Recommended in {city.recommended.score}% of {city.recommended.answers} labelled answers
-                {city.recommended.range && ` (likely ${city.recommended.range.low} to ${city.recommended.range.high})`}.
+                Recommended in {city.recommended.answers} labelled answers
+                {city.recommended.range && ` (range ${city.recommended.range.low} to ${city.recommended.range.high})`}.
+                The judge has not been checked against human labels.
               </p>
             )}
             <EvidenceList

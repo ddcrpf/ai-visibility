@@ -2,21 +2,18 @@ import { CalendarDays, Globe2, Languages, ListChecks } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
-import type { VisibilityReport } from "@/features/reporting/types"
+import type { SurfaceSummary, VisibilityReport } from "@/features/reporting/types"
 import { surfaceLogos } from "@/lib/brand-assets"
-
-const surfaceLabels = {
-  chatgpt: "ChatGPT",
-  "google-ai-overviews": "Google AI Overviews",
-  claude: "Claude",
-} as const
 
 type ReportScopeProps = Pick<
   VisibilityReport,
   "questionCount" | "kind" | "generatedAt" | "scope"
->
+> & {
+  surfaces?: SurfaceSummary[]
+}
 
-export function ReportScope({ questionCount, kind, generatedAt, scope }: ReportScopeProps) {
+export function ReportScope({ questionCount, kind, generatedAt, scope, surfaces }: ReportScopeProps) {
+  const badges = surfaces ?? []
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
       <ScopeItem icon={ListChecks} text={`${questionCount} questions`} />
@@ -25,10 +22,16 @@ export function ReportScope({ questionCount, kind, generatedAt, scope }: ReportS
       <ScopeItem icon={CalendarDays} text={formatDate(generatedAt)} />
       <ScopeItem icon={Globe2} text={formatLabel(scope.market)} />
       <ScopeItem icon={Languages} text={formatLabel(scope.language)} />
-      {scope.surfaces.map((surface) => (
-        <Badge key={surface} variant="outline">
-          <BrandLogo decorative name={surfaceLabels[surface]} size="xs" src={surfaceLogos[surface]} />
-          {surfaceLabels[surface]}
+      {badges.map((surface) => (
+        <Badge key={surface.id} variant="outline">
+          {surfaceLogos[surface.id] ? (
+            <BrandLogo decorative name={surface.label} size="xs" src={surfaceLogos[surface.id]} />
+          ) : null}
+          {surface.label}
+          {surface.fake ? " · fake" : ""}
+          {surface.status === "failed" ? " · planned but failed" : ""}
+          {surface.status === "insufficient-coverage" ? " · planned, not enough answers" : ""}
+          {surface.status === "unavailable" ? " · planned but unavailable" : ""}
         </Badge>
       ))}
     </div>

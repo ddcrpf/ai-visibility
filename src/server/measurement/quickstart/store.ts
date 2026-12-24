@@ -33,10 +33,10 @@ export async function postgresStore(connectionString: string): Promise<RunStore>
       try {
         await client.query("begin")
         await client.query(
-          `insert into quickstart_runs (id, name, status, dry_run, estimate_usd, spent_usd, spend_cap_usd)
-           values ($1, $2, $3, $4, $5, $6, $7)
-           on conflict (id) do update set status = excluded.status, spent_usd = excluded.spent_usd`,
-          [report.runId, report.name, report.status, report.dryRun, report.estimate.worstCaseUsd, report.spentUsd, report.spendCapUsd],
+          `insert into quickstart_runs (id, name, status, dry_run, estimate_usd, spent_usd, spend_cap_usd, brand_id, brand_name)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           on conflict (id) do update set status = excluded.status, spent_usd = excluded.spent_usd, brand_id = excluded.brand_id, brand_name = excluded.brand_name`,
+          [report.runId, report.name, report.status, report.dryRun, report.estimate.worstCaseUsd, report.spentUsd, report.spendCapUsd, report.brandId ?? null, report.brandName ?? null],
         )
         await client.query("delete from quickstart_results where run_id = $1", [report.runId])
         for (const row of report.results) {

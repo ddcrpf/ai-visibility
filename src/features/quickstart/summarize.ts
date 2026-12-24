@@ -1,0 +1,44 @@
+import type { QuickstartAnswer, QuickstartRunView } from "@/server/measurement/quickstart/read-results"
+
+export type CountRow = {
+  city: string
+  collectorId: string
+  answers: number
+  named: number
+  recommended: number
+  labelled: number
+  failed: number
+}
+
+export function summarizeQuickstart(run: QuickstartRunView): {
+  rows: CountRow[]
+  failures: QuickstartAnswer[]
+  named: number
+  recommended: number
+  labelled: number
+  answers: number
+} {
+  const groups = new Map<string, CountRow>()
+  for (const answer of run.answers) {
+    const city = answer.city ?? "all"
+    const key = `${city}::${answer.collectorId}`
+    const row = groups.get(key) ?? { city, collectorId: answer.collectorId, answers: 0, named: 0, recommended: 0, labelled: 0, failed: 0 }
+    row.answers += 1
+    if (answer.error) row.failed += 1
+    if (answer.labels) {
+      row.labelled += 1
+      if (answer.named) row.named += 1
+      if (answer.recommended === "yes") row.recommended += 1
+    }
+    groups.set(key, row)
+  }
+  const rows = [...groups.values()]
+  return {
+    rows,
+    failures: run.answers.filter((answer) => answer.error),
+    named: rows.reduce((sum, row) => sum + row.named, 0),
+    recommended: rows.reduce((sum, row) => sum + row.recommended, 0),
+    labelled: rows.reduce((sum, row) => sum + row.labelled, 0),
+    answers: run.answers.length,
+  }
+}

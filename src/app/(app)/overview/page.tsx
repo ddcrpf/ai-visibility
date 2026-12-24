@@ -35,14 +35,19 @@ export default async function OverviewPage({ searchParams }: OverviewPageProps) 
 
   return (
     <div className="space-y-5">
+      {report.sample && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          This is a sample report, not a measurement of a real brand.
+        </p>
+      )}
       <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-end">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">AI visibility overview</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Understand where your brand appears, how it compares, and what is holding it back.
+            Whether assistants recommend your brand, not just name it, and how that compares on named coverage.
           </p>
         </div>
-        <ReportFilterBar lockScope={report.scopeLocked} value={scopedFilters(filters, report)} />
+        <ReportFilterBar lockScope={report.scopeLocked} measuredLabels={report.surfaces.map((surface) => surface.fake ? `${surface.label} · fake` : surface.label)} value={scopedFilters(filters, report)} />
       </div>
       <RecommendationStatus surfaces={report.surfaces} />
       <FixesCard fixes={measurementFixes(report)} />

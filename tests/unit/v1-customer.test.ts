@@ -17,7 +17,7 @@ describe("cron route", () => {
 })
 
 describe("recommendation standing and fixes", () => {
-  const surface = { id: "chatgpt", label: "ChatGPT", score: 40, scoreChange: null, mentions: 2, availability: "available" } satisfies SurfaceSummary
+  const surface = { id: "chatgpt", label: "ChatGPT", score: 40, scoreChange: null, mentions: 2, availability: "available", named: { score: 40, range: null, answers: 10 } } satisfies SurfaceSummary
 
   it("keeps recommended on its own denominator", () => {
     expect(surfaceStanding(surface)).toMatchObject({ named: 40, absent: 60, recommended: null })

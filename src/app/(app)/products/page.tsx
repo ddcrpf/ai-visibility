@@ -1,11 +1,30 @@
 import { connection } from "next/server"
 
 import { ProductList } from "@/components/products/product-list"
-import { requireViewer } from "@/server/auth/session"
+import { getVisibilityReport } from "@/features/reporting/queries"
+import { defaultReportFilters } from "@/features/reporting/search-params"
+import { requireViewer, sampleReportEnabled } from "@/server/auth/session"
+import { getWorkspaceSettings } from "@/server/settings/workspace-settings"
 
 export default async function ProductsPage() {
   await connection()
-  await requireViewer("/products")
+  const identity = await requireViewer("/products")
+  let brandName: string | null = null
+  let namedScore: number | null = null
+  if (identity) {
+    try {
+      const settings = await getWorkspaceSettings(identity)
+      brandName = settings?.study?.brandName ?? null
+      const report = await getVisibilityReport(defaultReportFilters, identity)
+      namedScore = report?.namedScore ?? null
+    } catch {
+      brandName = null
+    }
+  } else if (sampleReportEnabled()) {
+    const report = await getVisibilityReport(defaultReportFilters, identity)
+    brandName = report?.brandName ?? null
+    namedScore = report?.namedScore ?? null
+  }
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -14,7 +33,7 @@ export default async function ProductsPage() {
           <p className="mt-2 text-sm text-muted-foreground">Track individual product visibility beneath your parent brand.</p>
         </div>
       </div>
-      <ProductList plan="starter" products={[]} />
+      <ProductList brandName={brandName} namedScore={namedScore} plan="starter" products={[]} />
     </div>
   )
 }

@@ -97,6 +97,8 @@ export type RunReport = {
   spentUsd: number
   spendCapUsd: number | null
   results: ResultRow[]
+  brandId?: string
+  brandName?: string
 }
 
 function entitiesOf(config: StudyConfig): EntitySpec[] {
@@ -317,7 +319,7 @@ export async function executeStudy(config: StudyConfig, options: {
   const capUsd = options.capUsd ?? null
   const estimate = estimateStudy(config, env, capUsd)
   const runId = options.runId ?? randomUUID()
-  const base = { runId, name: config.name, dryRun, estimate, spendCapUsd: capUsd, results: [] as ResultRow[] }
+  const base = { runId, name: config.name, dryRun, estimate, spendCapUsd: capUsd, results: [] as ResultRow[], brandId: config.brand.id, brandName: config.brand.name }
   if (!dryRun && !options.confirmed) return { ...base, status: "needs-confirmation", spentUsd: 0 }
   if (!dryRun && capUsd === null) throw new Error("A paid run needs --spend-cap or SPEND_CAP_USD greater than 0")
   assertFiniteCap(capUsd)

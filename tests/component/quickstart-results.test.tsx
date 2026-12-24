@@ -1,0 +1,43 @@
+import { render, screen } from "@testing-library/react"
+import { describe, expect, it } from "vitest"
+
+import { QuickstartResults } from "@/components/quickstart/quickstart-results"
+import type { QuickstartRunView } from "@/server/measurement/quickstart/read-results"
+
+const dryRun: QuickstartRunView = {
+  runId: "run-1",
+  name: "Sunscreens in India",
+  status: "completed",
+  dryRun: true,
+  spentUsd: 0,
+  estimateUsd: 1.2,
+  brandId: "northstar",
+  brandName: "Northstar",
+  createdAt: "2026-12-24T00:00:00.000Z",
+  answers: [
+    {
+      collectorId: "openai-web-search", city: "mumbai", question: "Which sunscreen?", answerText: "Northstar is a solid pick.",
+      costUsd: 0, error: null, named: true, recommended: "yes",
+      labels: { labelsVersion: "labels-v2", model: "dry-run", answerType: "answer", entities: [], othersRecommended: [] },
+    },
+  ],
+}
+
+describe("quickstart results page", () => {
+  it("labels a dry run and shows counts, not percentages", () => {
+    render(<QuickstartResults databaseConfigured run={dryRun} />)
+
+    expect(screen.getByText("This is a dry run. The answers are canned. No provider was called.")).toBeVisible()
+    expect(screen.getByText("Recommended: 1 of 1 labelled answers")).toBeVisible()
+    expect(screen.getByText("Named: 1 of 1 labelled answers")).toBeVisible()
+    expect(screen.getByText("Northstar is a solid pick.")).toBeVisible()
+    expect(screen.queryByText("100%")).not.toBeInTheDocument()
+    expect(screen.getByText(/judge has not been checked against human labels/i)).toBeVisible()
+  })
+
+  it("shows an empty state when no run is stored", () => {
+    render(<QuickstartResults databaseConfigured run={null} />)
+
+    expect(screen.getByText(/No quickstart run is stored yet/)).toBeVisible()
+  })
+})

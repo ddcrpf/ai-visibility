@@ -1,0 +1,205 @@
+import { render, screen } from "@testing-library/react"
+import { describe, expect, it } from "vitest"
+
+import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher"
+import { CityBreakdown } from "@/components/overview/city-breakdown"
+import { CompetitorTable } from "@/components/overview/competitor-table"
+import { CoverageChart } from "@/components/overview/coverage-chart"
+import { RecommendationStatus } from "@/components/overview/recommendation-status"
+import { SurfaceBreakdown } from "@/components/overview/surface-breakdown"
+import { VisibilitySummary } from "@/components/overview/visibility-summary"
+import { ProductList } from "@/components/products/product-list"
+import { SidebarProvider } from "@/components/ui/sidebar"
+import { defaultReportFilters } from "@/features/reporting/search-params"
+import { projectSnapshot } from "@/features/reporting/snapshot-projection"
+import type { IndexEstimate } from "@/server/measurement/analysis/need-index"
+import type { ReportSnapshotPayload, TargetMetrics } from "@/server/measurement/analysis/scoring"
+
+const metric = (numerator: number, denominator: number) => ({
+  numerator, denominator, value: denominator === 0 ? null : numerator / denominator,
+})
+
+function index(value: number, decided: number, undecided = 0): IndexEstimate {
+  return {
+    value, range: { low: Math.max(0, value - 0.1), high: Math.min(1, value + 0.1) },
+    decided, undecided, ifUndecidedHigh: value, ifUndecidedLow: value, missing: [], byCity: [], byNeed: [],
+  }
+}
+
+function target(key: string, overrides: Partial<TargetMetrics> = {}): TargetMetrics {
+  return {
+    targetKey: key, status: "published", planned: 24, observed: 24, failed: 0,
+    brandInclusion: metric(12, 24), competitorInclusion: { c1: metric(6, 24) },
+    citationPresence: metric(5, 24), shareOfVoice: metric(3, 24), topDomains: [],
+    ...overrides,
+  }
+}
+
+function payload(overrides: Partial<ReportSnapshotPayload> = {}): ReportSnapshotPayload {
+  return {
+    scoringVersion: "scoring-v1", extractionVersion: "entities-v2", label: "API-backed estimate",
+    runId: "run-1", runStatus: "completed", studyVersionId: "sv-1", comparabilityKey: "k".repeat(64),
+    brand: "Northstar", market: "IN", language: "en", generatedAt: "2026-11-01T10:00:00.000Z",
+    questionCount: 4, targets: [target("openai-web-search")],
+    overall: { brandInclusion: metric(12, 24), includedTargets: ["openai-web-search"] },
+    evidence: [], ...overrides,
+  }
+}
+
+function renderReport(snapshot: ReportSnapshotPayload) {
+  const report = projectSnapshot(snapshot, defaultReportFilters, { c1: "Harbor" })
+  render(
+    <>
+      <VisibilitySummary report={report} />
+      <RecommendationStatus surfaces={report.surfaces} />
+      <SurfaceBreakdown surfaces={report.surfaces} />
+      <CompetitorTable report={report} />
+      <CoverageChart report={report} />
+      <CityBreakdown cities={report.cities} />
+    </>,
+  )
+  return report
+}
+
+describe("dashboard honesty", () => {
+  it("leads with recommended, shows named beside it, and says the judge is unchecked", () => {
+    renderReport(payload({
+      targets: [target("openai-web-search", {
+        brandIndex: { named: index(0.5, 24), recommended: index(0.25, 24) },
+        brandRecommended: metric(6, 24),
+      })],
+      labelsVersion: "labels-v2",
+    }))
+
+    expect(screen.getAllByText(/Recommended/).length).toBeGreaterThan(0)
+    expect(screen.getByText("25")).toBeVisible()
+    expect(screen.getByText("25% of 24 labelled")).toBeVisible()
+    expect(screen.getAllByText(/Named: 50/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/judge has not been checked against human labels/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/middle 95% of 4,000 re-draws/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/named in 50%/i)).not.toBeInTheDocument()
+  })
+
+  it("says recommended is not measured when the judge is off, and how to turn it on", () => {
+    renderReport(payload({
+      targets: [target("openai-web-search", { brandIndex: { named: index(0.5, 24) } })],
+    }))
+
+    expect(screen.getAllByText(/Recommended: not measured yet/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/APP_JUDGE_ENABLED=true/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/ANTHROPIC_API_KEY/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/paid calls/).length).toBeGreaterThan(0)
+    expect(screen.queryByText("Recommended 50")).not.toBeInTheDocument()
+  })
+
+  it("shows small labelled counts as counts, not percentages", () => {
+    renderReport(payload({
+      targets: [target("openai-web-search", {
+        brandInclusion: metric(2, 2),
+        brandIndex: { named: index(1, 2), recommended: index(1, 2) },
+        brandRecommended: metric(2, 2),
+      })],
+      overall: { brandInclusion: metric(2, 2), includedTargets: ["openai-web-search"] },
+    }))
+
+    expect(screen.getByText("2 of 2 labelled")).toBeVisible()
+    expect(screen.queryByText("100% of 2 labelled")).not.toBeInTheDocument()
+  })
+
+  it("shows how many answers are labelled when only some are labelled", () => {
+    renderReport(payload({
+      targets: [target("openai-web-search", {
+        brandIndex: { named: index(0.5, 24), recommended: index(0.5, 8) },
+        brandRecommended: metric(4, 8),
+      })],
+    }))
+
+    expect(screen.getByText(/8 labelled of 24 answers/)).toBeVisible()
+  })
+
+  it("does not put a named number under recommended for an old snapshot without brandIndex", () => {
+    renderReport(payload())
+
+    expect(screen.getAllByText(/Recommended: not measured yet/).length).toBeGreaterThan(0)
+    expect(screen.getByText(/no need-weighted recommended score/)).toBeVisible()
+    expect(screen.queryByText("50")).not.toBeInTheDocument()
+  })
+
+  it("shows each assistant separately and does not blend them", () => {
+    renderReport(payload({
+      targets: [
+        target("openai-web-search", { brandIndex: { named: index(0.5, 24), recommended: index(0.25, 24) }, brandRecommended: metric(6, 24) }),
+        target("anthropic-web-search", { brandInclusion: metric(6, 24), brandIndex: { named: index(0.25, 24), recommended: index(0.75, 24) }, brandRecommended: metric(18, 24) }),
+      ],
+      overall: { brandInclusion: metric(18, 48), includedTargets: ["openai-web-search", "anthropic-web-search"] },
+    }))
+
+    expect(screen.getByText(/Recommended is scored per assistant, not blended/)).toBeVisible()
+    expect(screen.getAllByText(/OpenAI API \(web search\)/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Anthropic API \(web search\)/).length).toBeGreaterThan(0)
+  })
+
+  it("shows only the fake target and labels it fake", () => {
+    renderReport(payload({
+      targets: [target("fake-web", { brandIndex: { named: index(0, 24) } })],
+      overall: { brandInclusion: metric(0, 24), includedTargets: ["fake-web"] },
+    }))
+
+    expect(screen.getAllByText(/Fake target/).length).toBeGreaterThan(0)
+    expect(screen.queryByText("ChatGPT")).not.toBeInTheDocument()
+    expect(screen.queryByText("Google AI Overviews")).not.toBeInTheDocument()
+    expect(screen.queryByText("Claude")).not.toBeInTheDocument()
+  })
+
+  it("distinguishes a planned target that failed", () => {
+    renderReport(payload({
+      runStatus: "partial",
+      targets: [
+        target("fake-web", { brandIndex: { named: index(0, 24) } }),
+        target("openai-web-search", { status: "failed", observed: 0, failed: 24, brandInclusion: metric(0, 0) }),
+      ],
+      overall: { brandInclusion: metric(0, 24), includedTargets: ["fake-web"] },
+    }))
+
+    expect(screen.getAllByText(/planned but failed/i).length).toBeGreaterThan(0)
+  })
+
+  it("shows the real brand on the coverage chart and never Sample Brand", () => {
+    const report = projectSnapshot(payload({
+      targets: [target("openai-web-search", { brandIndex: { named: index(0.5, 24) } })],
+    }), defaultReportFilters, { c1: "Harbor" })
+    render(<CoverageChart report={{ ...report, trend: [{ date: "Nov 01", series: { Northstar: 50, Harbor: 25 } }] }} />)
+
+    expect(screen.getByRole("img", { name: /Northstar 50 percent/ })).toBeVisible()
+    expect(screen.queryByText("Sample Brand")).not.toBeInTheDocument()
+  })
+})
+
+describe("workspace and brand empty states", () => {
+  it("shows an empty workspace instead of Sample Brand", () => {
+    render(
+      <SidebarProvider>
+        <WorkspaceSwitcher brandName={null} workspaceName={null} />
+      </SidebarProvider>,
+    )
+    expect(screen.getByText("No workspace")).toBeVisible()
+    expect(screen.queryByText("Sample Brand")).not.toBeInTheDocument()
+  })
+
+  it("shows the real workspace and brand", () => {
+    render(
+      <SidebarProvider>
+        <WorkspaceSwitcher brandName="Northstar" workspaceName="Northstar India" />
+      </SidebarProvider>,
+    )
+    expect(screen.getByText("Northstar India")).toBeVisible()
+    expect(screen.getByText("Northstar")).toBeVisible()
+    expect(screen.queryByText("Sample Brand")).not.toBeInTheDocument()
+  })
+
+  it("shows no brand yet on the products page", () => {
+    render(<ProductList brandName={null} plan="starter" products={[]} />)
+    expect(screen.getByText("No brand yet")).toBeVisible()
+    expect(screen.queryByText("Sample Brand")).not.toBeInTheDocument()
+  })
+})

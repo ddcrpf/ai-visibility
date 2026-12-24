@@ -16,11 +16,11 @@ No collector or judge in this repository has been run against a live provider. T
 docker compose up
 ```
 
-Postgres comes up locally. The `answerledger` service runs the sunscreen demo in India (Mumbai and Delhi, fictional brands) and exits. The log shows the worst-case cost, then `Dry run: no API calls`, then a label per city.
+Postgres comes up locally. The `answerledger` service runs the sunscreen demo in India (Mumbai and Delhi, fictional brands) and exits. The `dashboard` service stays up. The log shows the worst-case cost, then `Dry run: no API calls`, then a label per city, then `Open the local results page: http://127.0.0.1:3000/quickstart`. That page is local only. It shows the run summary, named and recommended counts by city and collector, each answer with its labels, failures and cost. A dry run is labelled as a dry run. Counts stay counts.
 
 ![Dry run of the sunscreen demo](docs/assets/quickstart.gif)
 
-The same command on the host, after `npm ci`:
+The same command on the host, after `npm ci`. Start Postgres first (`docker compose up postgres dashboard`), set `DATABASE_URL` to that database, and set `APP_LOCAL_QUICKSTART=true` before opening the page:
 
 ```bash
 npm run quickstart -- --dry-run
@@ -45,7 +45,9 @@ QUICKSTART_DRY_RUN=false QUICKSTART_CONFIRM=yes SPEND_CAP_USD=2 OPENAI_API_KEY=s
 
 The demo config is [`examples/sunscreens-india.json`](examples/sunscreens-india.json). Brands in it are fictional.
 
-The Next.js dashboard is separate: `npm run dev` with `APP_SAMPLE_REPORT=true` shows a sample report. The dashboard's full schema is still the SQL in `supabase/migrations`.
+The measurement dashboard is `npm run dev`. Its headline is the need-weighted recommended score for each assistant that was measured, with named shown beside it. The judge is off unless `APP_JUDGE_ENABLED=true` and `ANTHROPIC_API_KEY` are set; that makes paid calls. With no labels the dashboard says recommended is not measured yet. The judge has not been checked against human labels. `APP_SAMPLE_REPORT=true` shows a sample report and says it is a sample. The dashboard's full schema is the SQL in `supabase/migrations`. Applying that schema needs the roles `anon`, `authenticated` and `service_role`. Quickstart results use a separate local page and do not need that schema.
+
+Repeats spread over three days, question shuffling, city variants beyond naming the city in the question, and fix tickets that reopen on regression are not in this repository.
 
 ## What a run stores
 

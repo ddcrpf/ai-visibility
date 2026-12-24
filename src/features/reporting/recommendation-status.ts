@@ -14,10 +14,12 @@ export type SurfaceStanding = {
  * Recommended uses labelled answers only, so it is not the remainder of the other two.
  */
 export function surfaceStanding(surface: SurfaceSummary): SurfaceStanding {
-  const named = surface.availability === "available" && surface.score !== null ? surface.score : null
+  const named = surface.availability === "available"
+    ? (surface.named?.score ?? (surface.recommended ? null : surface.score))
+    : null
   return {
     id: surface.id,
-    label: surface.label,
+    label: surface.fake ? `${surface.label} · fake` : surface.label,
     named,
     recommended: surface.recommended ? surface.recommended.score : null,
     labelledAnswers: surface.recommended ? surface.recommended.answers : null,

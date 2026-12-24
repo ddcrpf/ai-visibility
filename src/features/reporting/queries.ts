@@ -62,8 +62,9 @@ function competitorNames(definition: unknown): CompetitorNames {
 
 function sampleReport(filters: ReportFilters): VisibilityReport {
   const report = cloneReport(rapidReportFixture)
+  report.sample = true
   report.scope = { ...filters, surfaces: [...filters.surfaces] }
-  report.surfaces = report.surfaces.filter((surface) => filters.surfaces.includes(surface.id))
+  report.surfaces = report.surfaces.filter((surface) => filters.surfaces.includes(surface.id as typeof filters.surfaces[number]))
   const selectedLabels = new Set(filters.surfaces.map((surface) => surfaceLabels[surface]))
   report.outcomes = report.outcomes
     .map((outcome) => ({

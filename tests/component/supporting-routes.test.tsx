@@ -17,11 +17,12 @@ const savedConfiguration = {
 
 describe("supporting routes", () => {
   it("keeps the Starter brand report available while product tracking is locked", () => {
-    render(<ProductList products={[]} plan="starter" />)
+    render(<ProductList brandName="Northstar" products={[]} plan="starter" />)
 
     expect(screen.getByText("Product tracking requires Pro")).toBeVisible()
     expect(screen.getByText("Your brand report remains available.")).toBeVisible()
-    expect(screen.getByText("Sample Brand")).toBeVisible()
+    expect(screen.getByText("Northstar")).toBeVisible()
+    expect(screen.queryByText("Sample Brand")).toBeNull()
   })
 
   it("requires confirmation before resetting a comparison baseline", async () => {

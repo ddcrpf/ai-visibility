@@ -11,9 +11,9 @@ export function CompetitorTable({ report }: { report: VisibilityReport }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Competitive visibility</CardTitle>
+        <CardTitle>Rivals by named coverage</CardTitle>
         <CardDescription>
-          {competitiveSummary(report)}
+          {competitiveSummary(report)} These ranks use named coverage, not recommended. Recommended is scored for the brand only.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -28,7 +28,7 @@ export function CompetitorTable({ report }: { report: VisibilityReport }) {
             <TableRow>
               <TableHead>Rank</TableHead>
               <TableHead>Brand</TableHead>
-              <TableHead>Coverage</TableHead>
+              <TableHead>Named</TableHead>
               <TableHead>Sentiment</TableHead>
               <TableHead>Mentions</TableHead>
               <TableHead>Share of voice</TableHead>

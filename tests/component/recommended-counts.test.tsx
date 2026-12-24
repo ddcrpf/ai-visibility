@@ -159,6 +159,7 @@ describe("recommended counts a person sees", () => {
   it("says a city recommended the brand in 0 of 12 answers", () => {
     renderReport(payload({
       targets: [target("openai-web-search", {
+        brandInclusion: metric(4, 12),
         brandIndex: { named: index(0.3, 12, 4), recommended: index(0, 12, 0) },
         brandRecommended: metric(0, 12),
       })],

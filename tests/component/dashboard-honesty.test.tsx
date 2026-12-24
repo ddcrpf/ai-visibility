@@ -13,7 +13,7 @@ import { SidebarProvider } from "@/components/ui/sidebar"
 import { defaultReportFilters } from "@/features/reporting/search-params"
 import { projectSnapshot } from "@/features/reporting/snapshot-projection"
 import type { IndexEstimate } from "@/server/measurement/analysis/need-index"
-import type { ReportSnapshotPayload, TargetMetrics } from "@/server/measurement/analysis/scoring"
+import { scoreRun, type ObservationInput, type ReportSnapshotPayload, type TargetMetrics } from "@/server/measurement/analysis/scoring"
 
 const metric = (numerator: number, denominator: number) => ({
   numerator, denominator, value: denominator === 0 ? null : numerator / denominator,
@@ -45,6 +45,51 @@ function payload(overrides: Partial<ReportSnapshotPayload> = {}): ReportSnapshot
     overall: { brandInclusion: metric(12, 24), includedTargets: ["openai-web-search"] },
     evidence: [], ...overrides,
   }
+}
+
+/** 20 named of 24, need-weighted named 0.5: 20 of 20 on one need and 0 of 4 on the other. Harbor is named in 18. */
+function scoredNamedRankingPayload(): ReportSnapshotPayload {
+  const observations: ObservationInput[] = []
+  for (let index = 0; index < 20; index += 1) {
+    observations.push({
+      taskId: `need-a-${index}`,
+      targetKey: "openai-web-search",
+      questionId: "need-a",
+      questionKind: "discovery",
+      answerText: index < 18 ? "Northstar and Harbor." : "Northstar.",
+      citations: [],
+      recommended: index < 6 ? ["northstar"] : [],
+    })
+  }
+  for (let index = 0; index < 4; index += 1) {
+    observations.push({
+      taskId: `need-b-${index}`,
+      targetKey: "openai-web-search",
+      questionId: "need-b",
+      questionKind: "discovery",
+      answerText: "No configured brand is named.",
+      citations: [],
+      recommended: [],
+    })
+  }
+  const scored = scoreRun({
+    plannedByTarget: { "openai-web-search": 24 },
+    failedByTarget: {},
+    unavailable: [],
+    observations,
+    brand: { id: "northstar", name: "Northstar", aliases: [] },
+    competitors: [{ id: "c1", name: "Harbor", aliases: [] }],
+    questions: [
+      { id: "need-a", text: "need a", intentId: "need-a", kind: "discovery" },
+      { id: "need-b", text: "need b", intentId: "need-b", kind: "discovery" },
+    ],
+  })
+  return payload({
+    brand: "Northstar",
+    questionCount: 2,
+    labelsVersion: "labels-v2",
+    ...scored,
+  })
 }
 
 function renderReport(snapshot: ReportSnapshotPayload) {
@@ -150,7 +195,7 @@ describe("dashboard honesty", () => {
 
   it("shows only the fake target and labels it fake", () => {
     renderReport(payload({
-      targets: [target("fake-web", { brandIndex: { named: index(0, 24) } })],
+      targets: [target("fake-web", { brandInclusion: metric(0, 24), brandIndex: { named: index(0, 24) } })],
       overall: { brandInclusion: metric(0, 24), includedTargets: ["fake-web"] },
     }))
 
@@ -164,7 +209,7 @@ describe("dashboard honesty", () => {
     renderReport(payload({
       runStatus: "partial",
       targets: [
-        target("fake-web", { brandIndex: { named: index(0, 24) } }),
+        target("fake-web", { brandInclusion: metric(0, 24), brandIndex: { named: index(0, 24) } }),
         target("openai-web-search", { status: "failed", observed: 0, failed: 24, brandInclusion: metric(0, 0) }),
       ],
       overall: { brandInclusion: metric(0, 24), includedTargets: ["fake-web"] },
@@ -174,18 +219,10 @@ describe("dashboard honesty", () => {
   })
 
   it("ranks the brand and a rival by the same named calculation", () => {
-    renderReport(payload({
-      brand: "Northstar",
-      targets: [target("openai-web-search", {
-        planned: 24, observed: 24,
-        brandInclusion: metric(20, 24),
-        competitorInclusion: { c1: metric(18, 24) },
-        brandIndex: { named: index(0.5, 24), recommended: index(0.25, 24) },
-        brandRecommended: metric(6, 24),
-      })],
-      overall: { brandInclusion: metric(20, 24), includedTargets: ["openai-web-search"] },
-    }))
+    renderReport(scoredNamedRankingPayload())
 
+    expect(screen.getAllByText("Named in 20 of 24 answers").length).toBeGreaterThan(0)
+    expect(screen.queryByText("Named in 12 of 24 answers")).not.toBeInTheDocument()
     expect(screen.getByRole("row", { name: /Northstar/ })).toHaveTextContent("#1")
     expect(screen.getByRole("row", { name: /Northstar/ })).toHaveTextContent("83%")
     expect(screen.getByRole("row", { name: /Harbor/ })).toHaveTextContent("#2")
@@ -194,21 +231,13 @@ describe("dashboard honesty", () => {
   })
 
   it("shows the raw named count when it differs from the need-weighted named score", () => {
-    renderReport(payload({
-      brand: "Northstar",
-      targets: [target("openai-web-search", {
-        planned: 24, observed: 24,
-        brandInclusion: metric(20, 24),
-        competitorInclusion: { c1: metric(18, 24) },
-        brandIndex: { named: index(0.5, 24), recommended: index(0.25, 24) },
-        brandRecommended: metric(6, 24),
-      })],
-      overall: { brandInclusion: metric(20, 24), includedTargets: ["openai-web-search"] },
-    }))
+    renderReport(scoredNamedRankingPayload())
 
-    expect(screen.getAllByText("Named in 12 of 24 answers").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("Named in 20 of 24 answers").length).toBeGreaterThan(0)
+    expect(screen.queryByText("Named in 12 of 24 answers")).not.toBeInTheDocument()
     expect(screen.queryByText(/Named in .*need-weighted/)).not.toBeInTheDocument()
     expect(screen.getByRole("row", { name: /Northstar/ })).toHaveTextContent("83%")
+    expect(screen.getByRole("row", { name: /Harbor/ })).toHaveTextContent("75%")
     expect(screen.getAllByText(/weights each need equally/).length).toBeGreaterThan(0)
   })
 

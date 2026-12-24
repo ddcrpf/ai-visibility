@@ -141,6 +141,27 @@ describe("scoreRun", () => {
     expect(result.targets[0].competitorRecommended?.c1).toEqual({ numerator: 1, denominator: 3, value: 0.3333 })
   })
 
+  it("keeps the named index count equal to the raw named count when needs have different answer counts", () => {
+    const questions = [
+      { id: "need-a", text: "need a", intentId: "need-a", kind: "discovery" as const },
+      { id: "need-b", text: "need b", intentId: "need-b", kind: "discovery" as const },
+    ]
+    const observations = [
+      ...Array.from({ length: 20 }, (_, index) => ({ ...obs("a", "Acme"), questionId: "need-a", taskId: `a-${index}` })),
+      ...Array.from({ length: 4 }, (_, index) => ({ ...obs("a", "Globex"), questionId: "need-b", taskId: `b-${index}` })),
+    ]
+    const result = scoreRun({
+      plannedByTarget: { a: 24 }, failedByTarget: {}, unavailable: [], brand, competitors, questions, observations,
+    })
+    const named = result.targets[0].brandIndex?.named
+    const namedSum = named?.byNeed.reduce((sum, need) => sum + need.sum, 0)
+
+    expect(result.targets[0].brandInclusion).toEqual({ numerator: 20, denominator: 24, value: 0.8333 })
+    expect(named).toMatchObject({ value: 0.5, decided: 24 })
+    expect(namedSum).toBe(result.targets[0].brandInclusion.numerator)
+    expect(named?.decided).toBe(result.targets[0].brandInclusion.denominator)
+  })
+
   it("builds the brand's score need by need, so a need asked more often does not weigh more", () => {
     const asked = (questionId: string, text: string) => ({ ...obs("a", text), questionId, recommended: text.includes("Acme") ? ["brand"] : [] })
     const questions = ["q1", "q2", "q3"].map((id) => ({ id, text: id, intentId: id === "q3" ? "need-b" : "need-a", kind: "discovery" as const }))

@@ -16,6 +16,11 @@ test("contribute flow works on desktop and phone", async ({ page }) => {
     await page.getByRole("button", { name: "ChatGPT" }).click()
     await page.getByRole("button", { name: "Continue" }).click()
     await expect(page.getByText("Which names did it recommend?")).toBeVisible()
+    await expect(page.getByRole("checkbox", { name: "Harbor" })).not.toBeChecked()
+    await expect(page.getByLabel("Top pick: Harbor")).not.toBeChecked()
+    await expect(page.getByRole("button", { name: "Review what will be shared" })).toBeDisabled()
+    await page.getByRole("button", { name: "No clear top pick" }).click()
+    await expect(page.getByRole("button", { name: "Review what will be shared" })).toBeDisabled()
     await page.getByRole("checkbox", { name: "Harbor" }).check()
     await page.getByLabel("Top pick: Harbor").check()
     await page.getByRole("button", { name: "Review what will be shared" }).click()
@@ -23,8 +28,12 @@ test("contribute flow works on desktop and phone", async ({ page }) => {
     await page.getByLabel("I have read this notice and agree to share this answer.").check()
     await page.getByLabel("I confirm I am 18 or older.").check()
     await page.getByRole("button", { name: "Share this answer" }).click()
-    await expect(page.getByRole("heading", { name: /How this answer compares|Held for review/ })).toBeVisible()
-    await expect(page.getByText("Delete code")).toBeVisible()
+    await expect(page.getByRole("heading", { name: /How many other people got the same top pick|Held for review/ })).toBeVisible()
+    const skip = page.getByRole("button", { name: "Skip" })
+    if (await skip.isVisible().catch(() => false)) await skip.click()
+    await expect(page.getByRole("heading", { name: /others got the same top pick|others picked|Held for review|others so far|No clear top pick/ })).toBeVisible()
+    await expect(page.locator("img.commons-card-image")).toBeVisible()
+    await expect(page.getByText("Delete code, shown only once")).toBeVisible()
   }
 })
 
@@ -39,7 +48,7 @@ test("forged card parameters cannot change the stored claim", async ({ request }
       topPick: "Harbor",
       consentAccepted: true,
       ageConfirmed: true,
-      consentNoticeVersion: "commons-notice-v1",
+      consentNoticeVersion: "commons-notice-v2",
     },
   })
   expect(submit.ok()).toBeTruthy()

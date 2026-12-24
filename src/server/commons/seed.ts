@@ -19,7 +19,7 @@ function labels(questionId: string, top: string, extras: string[] = []): Submitt
   }
 }
 
-function exampleAnswer(partial: Omit<StoredAnswer, "schemaVersion" | "evidenceType" | "labels" | "labelsVersion" | "labelledBy" | "judgeLabels" | "judgeLabelsVersion" | "deleteCodeHash" | "unknownBrandsPending" | "moderationStatus" | "moderationReason" | "signedIn" | "consentNoticeVersion" | "modelName" | "headlineRule"> & { top: string; extras?: string[] }): StoredAnswer {
+function exampleAnswer(partial: Omit<StoredAnswer, "schemaVersion" | "evidenceType" | "labels" | "labelsVersion" | "labelledBy" | "judgeLabels" | "judgeLabelsVersion" | "deleteCodeHash" | "unknownBrandsPending" | "moderationStatus" | "moderationReason" | "signedIn" | "consentNoticeVersion" | "modelName" | "headlineRule" | "reviewFlag"> & { top: string; extras?: string[] }): StoredAnswer {
   return {
     ...partial,
     schemaVersion: SCHEMA_VERSION,
@@ -37,6 +37,7 @@ function exampleAnswer(partial: Omit<StoredAnswer, "schemaVersion" | "evidenceTy
     consentNoticeVersion: null,
     modelName: null,
     headlineRule: HEADLINE_RULE,
+    reviewFlag: null,
   }
 }
 

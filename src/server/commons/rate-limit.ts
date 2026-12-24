@@ -1,6 +1,6 @@
 import { createHmac, randomBytes } from "node:crypto"
 
-type Bucket = { day: string; submit: number; search: number; deleteAttempt: number }
+type Bucket = { windowStart: number; submit: number; search: number; deleteAttempt: number }
 
 let hmacKey = randomBytes(32)
 let hmacDay = utcDay()
@@ -24,43 +24,42 @@ export function ipHandle(ip: string, now = new Date()): string {
   return createHmac("sha256", hmacKey).update(ip).digest("hex")
 }
 
+export const LIMITS = {
+  windowMs: 10 * 60 * 1000,
+  submitPerWindow: 40,
+  searchPerWindow: 400,
+  deletePerWindow: 20,
+} as const
+
 function bucketFor(handle: string, now = new Date()): Bucket {
-  const day = utcDay(now)
   const existing = buckets.get(handle)
-  if (existing && existing.day === day) return existing
-  const created = { day, submit: 0, search: 0, deleteAttempt: 0 }
+  if (existing && now.getTime() - existing.windowStart < LIMITS.windowMs) return existing
+  const created = { windowStart: now.getTime(), submit: 0, search: 0, deleteAttempt: 0 }
   buckets.set(handle, created)
   return created
 }
 
-export const LIMITS = {
-  submitPerDay: 8,
-  searchPerDay: 120,
-  deletePerDay: 10,
-} as const
-
 export function takeSubmit(ip: string, now = new Date()): boolean {
   const bucket = bucketFor(ipHandle(ip, now), now)
-  if (bucket.submit >= LIMITS.submitPerDay) return false
+  if (bucket.submit >= LIMITS.submitPerWindow) return false
   bucket.submit += 1
   return true
 }
 
 export function takeSearch(ip: string, now = new Date()): boolean {
   const bucket = bucketFor(ipHandle(ip, now), now)
-  if (bucket.search >= LIMITS.searchPerDay) return false
+  if (bucket.search >= LIMITS.searchPerWindow) return false
   bucket.search += 1
   return true
 }
 
 export function takeDeleteAttempt(ip: string, now = new Date()): boolean {
   const bucket = bucketFor(ipHandle(ip, now), now)
-  if (bucket.deleteAttempt >= LIMITS.deletePerDay) return false
+  if (bucket.deleteAttempt >= LIMITS.deletePerWindow) return false
   bucket.deleteAttempt += 1
   return true
 }
 
-/** Test helper. Production code never reads the map. */
 export function resetRateLimitForTests(): void {
   hmacKey = randomBytes(32)
   hmacDay = utcDay()

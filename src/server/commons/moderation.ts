@@ -1,16 +1,16 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
-import { brandsForQuestion, questionById } from "./catalog"
-import { isKnownBrand } from "./brands"
-import { containsEmailOrPhone, containsLink, normalizeAnswer } from "./privacy"
-import type { QuestionSpec, StoredAnswer, SubmitterLabels } from "./types"
+import { questionById } from "./catalog"
+import { normalizeAnswer } from "./privacy"
+import type { QuestionSpec, StoredAnswer } from "./types"
 import { MIN_ANSWER_CHARS } from "./types"
 
 export type ModerationDecision = {
   status: "accepted" | "held"
   reason: string | null
   unknownBrandsPending: boolean
+  reviewFlag: string | null
 }
 
 function fitsQuestion(answer: string, question: QuestionSpec, cityName: string): boolean {
@@ -31,12 +31,9 @@ function nearDuplicate(answer: string, existing: readonly StoredAnswer[], sample
   return existing.some((row) => !isSeedRow(row) && normalizeAnswer(row.answerText) === needle)
 }
 
-function brandBurst(topPick: string | null, existing: readonly StoredAnswer[], questionId: string, cityId: string): boolean {
-  if (!topPick) return false
-  const recent = existing.filter((row) => !isSeedRow(row) && row.questionId === questionId && row.cityId === cityId).slice(-8)
-  if (recent.length < 5) return false
-  const same = recent.filter((row) => row.labels?.brands.some((brand) => brand.topPick && brand.name === topPick)).length
-  return same >= 5
+function submissionBurst(existing: readonly StoredAnswer[], questionId: string, cityId: string, day: string): boolean {
+  const sameDay = existing.filter((row) => !isSeedRow(row) && row.questionId === questionId && row.cityId === cityId && row.answeredOn === day)
+  return sameDay.length >= 12
 }
 
 export function moderateSubmission(input: {
@@ -44,39 +41,27 @@ export function moderateSubmission(input: {
   questionId: string
   cityId: string
   cityName: string
-  labels: SubmitterLabels
+  answeredOn: string
   existing: readonly StoredAnswer[]
 }): ModerationDecision {
   const question = questionById(input.questionId)
-  if (!question) return { status: "held", reason: "unknown-question", unknownBrandsPending: false }
+  if (!question) return { status: "held", reason: "unknown-question", unknownBrandsPending: false, reviewFlag: null }
   if (input.answerText.trim().length < MIN_ANSWER_CHARS) {
-    return { status: "held", reason: "too-short", unknownBrandsPending: false }
+    return { status: "held", reason: "too-short", unknownBrandsPending: false, reviewFlag: null }
   }
-  if (containsLink(input.answerText)) return { status: "held", reason: "link", unknownBrandsPending: false }
-  if (containsEmailOrPhone(input.answerText)) return { status: "held", reason: "personal-detail", unknownBrandsPending: false }
   if (!fitsQuestion(input.answerText, question, input.cityName)) {
-    return { status: "held", reason: "does-not-fit", unknownBrandsPending: false }
+    return { status: "held", reason: "does-not-fit", unknownBrandsPending: false, reviewFlag: null }
   }
   const samples = JSON.parse(readFileSync(join(process.cwd(), "data/commons/sample-answers.json"), "utf8")) as Record<string, string>
   if (nearDuplicate(input.answerText, input.existing, samples[input.questionId] ?? null)) {
-    return { status: "held", reason: "near-duplicate", unknownBrandsPending: false }
+    return { status: "held", reason: "near-duplicate", unknownBrandsPending: false, reviewFlag: null }
   }
-  const known = brandsForQuestion(input.questionId)
-  const unknown = input.labels.brands.some((brand) => brand.recommended === "yes" && !isKnownBrand(brand.name, known))
-  const topPick = input.labels.brands.find((brand) => brand.topPick)?.name ?? null
-  if (brandBurst(topPick, input.existing, input.questionId, input.cityId)) {
-    return { status: "held", reason: "brand-burst", unknownBrandsPending: unknown }
-  }
-  if (unknown) return { status: "held", reason: "unknown-brand", unknownBrandsPending: true }
-  return { status: "accepted", reason: null, unknownBrandsPending: false }
+  const reviewFlag = submissionBurst(input.existing, input.questionId, input.cityId, input.answeredOn) ? "submission-burst" : null
+  return { status: "accepted", reason: null, unknownBrandsPending: false, reviewFlag }
 }
 
 export function holdMessage(reason: string | null): string {
-  if (reason === "link") return "This answer was held for review because it contains a link. It is stored, and it is not counted or published yet."
-  if (reason === "personal-detail") return "This answer was held for review because it looks like it contains an email address or phone number. Remove personal details and try again, or wait for review."
   if (reason === "near-duplicate") return "This answer was held for review because it is almost the same as an answer already stored. It is not counted yet."
-  if (reason === "brand-burst") return "This answer was held for review because several recent answers from this city named the same top pick. It is not counted yet."
-  if (reason === "unknown-brand") return "This answer was held for review because a recommended name is not on the known list. Unknown names stay out of public results until they are approved."
   if (reason === "does-not-fit") return "This answer was held for review because it does not look like a reply to the featured question. It is not counted yet."
   if (reason === "too-short") return "This answer was held for review because it is too short to check. It is not counted yet."
   return "This answer was held for review. It is stored, and it is not counted or published yet."

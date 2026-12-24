@@ -16,12 +16,12 @@ export function CommonsFrame({ children }: { children: ReactNode }) {
             <Link href="/today">Today</Link>
             <Link href="/questions">Archive</Link>
             <Link href="/commons/data">Data</Link>
-            <Link href="/commons/delete">Delete</Link>
           </nav>
         </header>
         {children}
         <footer className="commons-foot">
           <p>These are AI-generated answers shared by volunteers. They are unverified and not a representative sample. AnswerLedger is not affiliated with OpenAI, Anthropic or Google. A coordinated group could still skew the results.</p>
+          <p><Link href="/commons/delete">Delete my answer</Link></p>
           <p>City search uses the {citiesAttribution()}.</p>
         </footer>
       </div>

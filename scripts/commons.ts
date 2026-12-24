@@ -2,12 +2,15 @@ import { spawn } from "node:child_process"
 
 import { postgresStore } from "../src/server/commons/store"
 import { seedExampleIfEmpty } from "../src/server/commons/seed"
+import { assertLocalDatabaseUrl } from "../src/server/commons/local-db"
 
 const DEFAULT_URL = "postgresql://answerledger:answerledger@127.0.0.1:5432/answerledger"
 
 async function main(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL || DEFAULT_URL
+  assertLocalDatabaseUrl(databaseUrl)
   process.env.DATABASE_URL = databaseUrl
+  process.env.APP_COMMONS = "true"
   const store = await postgresStore(databaseUrl)
   const seeded = await seedExampleIfEmpty(store)
   await store.close()

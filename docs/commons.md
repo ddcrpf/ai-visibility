@@ -12,7 +12,7 @@ Postgres on localhost, then:
 npm run commons
 ```
 
-That uses `DATABASE_URL`, or `postgresql://answerledger:answerledger@127.0.0.1:5432/answerledger` when the variable is empty. No Supabase account. No API key. Open [http://127.0.0.1:3000/today](http://127.0.0.1:3000/today).
+That sets `APP_COMMONS=true` and uses `DATABASE_URL`, or `postgresql://answerledger:answerledger@127.0.0.1:5432/answerledger` when the variable is empty. Commons pages stay off unless `APP_COMMONS=true`. A non-local database is refused unless `COMMONS_ALLOW_REMOTE_DB=true`. No Supabase account. No API key. Open [http://127.0.0.1:3000/today](http://127.0.0.1:3000/today).
 
 Example data is labelled on the page, on every card and in every export. A real question starts with no answers. A submission on an example question stays example data.
 
@@ -37,7 +37,7 @@ One function, `sampleBand`, is used everywhere:
 - 10 to 29: counts only
 - 30 or more: percentages
 
-A group is large enough to compare against when it has at least 10 answers, because that is the first point at which a split can be shown. For a same-wording question the comparison uses the city, then the country, then all cities. The page always names the group and the number of answers.
+A group is large enough to compare against when it has at least 10 answers, because that is the first point at which a split can be shown. For a same-wording question the comparison uses the city, then the country, then all cities. The person's own answer is never in the group. The page says "others", the headline uses all three assistants, and each assistant split uses the same sample limits on its own count.
 
 For a city-named question the comparison stays in the city. If the city has fewer than 10 answers, the page shows progress toward 10.
 
@@ -45,7 +45,7 @@ Agreement, for a city-named question, is the share of accepted answers in that c
 
 ## Consent notice
 
-The notice version is `commons-notice-v1`. The person must tick the notice box and a separate 18-or-older box. The server checks both. The stored value is the notice version, not an age or a date of birth.
+The notice version is `commons-notice-v2`. The review step shows four short lines, with the rest under Full details. The person must tick the notice box and a separate 18-or-older box. The server checks both. The stored value is the notice version, not an age or a date of birth.
 
 The exact notice is in `src/server/commons/notice.ts`.
 
@@ -61,7 +61,9 @@ A city is left out when that question, assistant and city have fewer than 10 acc
 
 Known limit: published page counts plus a download with hidden cities can still narrow a hidden city by subtraction. The download itself does not publish those counts. A future city-specific brand list could also leak a hidden city; the current brand lists are per question, not per city.
 
-Only reviewed brand names are published. Unreviewed free-text names stay out of the public file.
+Only reviewed brand names are published. Unreviewed free-text names stay out of the public file and the card. They are counted as Other names. Other names can never be the winning pick, and two unlisted names are not treated as a match until the name is approved. Approval updates earlier stored rows and later totals.
+
+A pick is in the minority only when fewer than half of the others named it as the top pick. That cutoff lives in `MINORITY_CUTOFF`. With 10 to 29 others the page uses counts. After sharing, the page asks for a one-tap guess before it reveals the result. The guess stays in the browser and is never sent or stored. The guess is skipped when there are fewer than 10 other answers, or when there is no top pick.
 
 Example, volunteer and API files are separate. Dataset terms are not decided yet. The code stays MIT. The city list keeps the GeoNames attribution.
 

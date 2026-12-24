@@ -1,7 +1,15 @@
-import { enoughToCompare, formatShare, sampleBand } from "./thresholds"
-import type { Assistant, EvidenceType, QuestionKind, SampleBand, StoredAnswer } from "./types"
+import { enoughToCompare, isMajorityPick, isMinorityPick, sampleBand } from "./thresholds"
+import { OTHER_NAMES, type Assistant, type EvidenceType, type PublicAnswer, type QuestionKind, type SampleBand } from "./types"
 
 export type TopPickCount = { name: string; count: number }
+
+export type AssistantSplit = {
+  assistant: Assistant
+  answerCount: number
+  band: SampleBand
+  leadingTopPick: string | null
+  topPicks: TopPickCount[]
+}
 
 export type GroupSummary = {
   evidenceType: EvidenceType
@@ -9,12 +17,13 @@ export type GroupSummary = {
   questionKind: QuestionKind
   groupKind: "city" | "country" | "everyone" | "city-progress"
   groupLabel: string
+  assistantsCovered: "all" | Assistant
   answerCount: number
   band: SampleBand
   topPicks: TopPickCount[]
   leadingTopPick: string | null
   agreement: number | null
-  assistantAgreement: { assistant: Assistant; leadingTopPick: string | null; answerCount: number }[]
+  assistantSplit: AssistantSplit[]
   canSayDiffersByCity: boolean
 }
 
@@ -22,30 +31,39 @@ export type ComparisonResult = {
   evidenceType: EvidenceType
   questionKind: QuestionKind
   yourTopPick: string | null
+  yourPublicPick: string | null
   yourAssistant: Assistant
+  sameTopPickCount: number
+  matchKind: "minority" | "majority" | "middle" | "none"
   group: GroupSummary
   sentence: string
+  headline: string
   fallbackNote: string
 }
 
-function accepted(rows: readonly StoredAnswer[], evidenceType: EvidenceType, questionId: string): StoredAnswer[] {
+function accepted(rows: readonly PublicAnswer[], evidenceType: EvidenceType, questionId: string): PublicAnswer[] {
   return rows.filter((row) =>
     row.evidenceType === evidenceType
     && row.questionId === questionId
-    && row.moderationStatus === "accepted"
-    && !row.unknownBrandsPending,
+    && row.moderationStatus === "accepted",
   )
 }
 
-export function topPickOf(row: StoredAnswer): string | null {
-  const pick = row.labels?.brands.find((brand) => brand.topPick && brand.recommended === "yes" && brand.known)
-  return pick?.name ?? null
+/** Public top pick. Unlisted names collapse to Other names and never identify the private label. */
+export function publicTopPickOf(row: PublicAnswer): string | null {
+  const pick = row.labels?.brands.find((brand) => brand.topPick && brand.recommended === "yes")
+  if (!pick) return null
+  return pick.known ? pick.name : OTHER_NAMES
 }
 
-function countTopPicks(rows: readonly StoredAnswer[]): TopPickCount[] {
+export function privateTopPickOf(row: PublicAnswer): string | null {
+  return row.labels?.brands.find((brand) => brand.topPick && brand.recommended === "yes")?.name ?? null
+}
+
+function countTopPicks(rows: readonly PublicAnswer[]): TopPickCount[] {
   const counts = new Map<string, number>()
   for (const row of rows) {
-    const name = topPickOf(row)
+    const name = publicTopPickOf(row)
     if (!name) continue
     counts.set(name, (counts.get(name) ?? 0) + 1)
   }
@@ -54,28 +72,27 @@ function countTopPicks(rows: readonly StoredAnswer[]): TopPickCount[] {
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
 
-/**
- * Agreement: the share of answers in the group whose top pick is the group's most common top pick.
- * Answers with no top pick stay in the denominator. Documented in docs/commons.md.
- */
-export function agreementShare(rows: readonly StoredAnswer[]): { leadingTopPick: string | null; agreement: number | null } {
-  if (rows.length === 0) return { leadingTopPick: null, agreement: null }
-  const picks = countTopPicks(rows)
-  const leading = picks[0]
-  if (!leading) return { leadingTopPick: null, agreement: 0 }
-  return { leadingTopPick: leading.name, agreement: leading.count / rows.length }
+function leadingReviewed(picks: TopPickCount[]): string | null {
+  return picks.find((pick) => pick.name !== OTHER_NAMES)?.name ?? null
 }
 
-function assistantAgreement(rows: readonly StoredAnswer[]): GroupSummary["assistantAgreement"] {
-  const assistants: Assistant[] = ["chatgpt", "claude", "gemini"]
-  return assistants.map((assistant) => {
+function assistantSplit(rows: readonly PublicAnswer[]): AssistantSplit[] {
+  return (["chatgpt", "claude", "gemini"] as const).map((assistant) => {
     const subset = rows.filter((row) => row.assistant === assistant)
-    return { assistant, leadingTopPick: agreementShare(subset).leadingTopPick, answerCount: subset.length }
+    const band = sampleBand(subset.length)
+    const topPicks = band === "hidden" ? [] : countTopPicks(subset)
+    return {
+      assistant,
+      answerCount: subset.length,
+      band,
+      leadingTopPick: band === "hidden" ? null : leadingReviewed(topPicks),
+      topPicks,
+    }
   })
 }
 
 function summarizeGroup(
-  rows: readonly StoredAnswer[],
+  rows: readonly PublicAnswer[],
   evidenceType: EvidenceType,
   questionId: string,
   questionKind: QuestionKind,
@@ -83,29 +100,28 @@ function summarizeGroup(
   groupLabel: string,
 ): GroupSummary {
   const band = sampleBand(rows.length)
-  const { leadingTopPick, agreement } = agreementShare(rows)
+  const topPicks = band === "hidden" ? [] : countTopPicks(rows)
+  const leadingTopPick = band === "hidden" ? null : leadingReviewed(topPicks)
+  const leadingCount = topPicks.find((pick) => pick.name === leadingTopPick)?.count ?? 0
   return {
     evidenceType,
     questionId,
     questionKind,
     groupKind,
     groupLabel,
+    assistantsCovered: "all",
     answerCount: rows.length,
     band,
-    topPicks: band === "hidden" ? [] : countTopPicks(rows),
-    leadingTopPick: band === "hidden" ? null : leadingTopPick,
-    agreement: band === "hidden" ? null : agreement,
-    assistantAgreement: questionKind === "city-named" ? assistantAgreement(rows) : [],
+    topPicks,
+    leadingTopPick,
+    agreement: band === "percent" && rows.length > 0 && leadingTopPick ? leadingCount / rows.length : null,
+    assistantSplit: assistantSplit(rows),
     canSayDiffersByCity: questionKind === "same-wording",
   }
 }
 
-/**
- * Shared server-side summary used by comparison, cards, and later the map and leaderboard.
- * Example, volunteer and API rows are never mixed. Held and pending-brand rows are left out.
- */
 export function summarizeResults(
-  rows: readonly StoredAnswer[],
+  rows: readonly PublicAnswer[],
   input: {
     evidenceType: EvidenceType
     questionId: string
@@ -114,11 +130,11 @@ export function summarizeResults(
     cityName: string
     countryCode: string
     countryName: string
-    assistant?: Assistant | null
+    excludeId?: string
   },
 ): GroupSummary {
   const pool = accepted(rows, input.evidenceType, input.questionId)
-    .filter((row) => !input.assistant || row.assistant === input.assistant)
+    .filter((row) => row.id !== input.excludeId)
 
   if (input.questionKind === "city-named") {
     const cityRows = pool.filter((row) => row.cityId === input.cityId)
@@ -136,46 +152,64 @@ export function summarizeResults(
   if (enoughToCompare(countryRows.length)) {
     return summarizeGroup(countryRows, input.evidenceType, input.questionId, input.questionKind, "country", input.countryName)
   }
-  const everyone = pool
-  if (enoughToCompare(everyone.length)) {
-    return summarizeGroup(everyone, input.evidenceType, input.questionId, input.questionKind, "everyone", "all cities")
+  if (enoughToCompare(pool.length)) {
+    return summarizeGroup(pool, input.evidenceType, input.questionId, input.questionKind, "everyone", "all cities")
   }
   return summarizeGroup(cityRows, input.evidenceType, input.questionId, input.questionKind, "city-progress", input.cityName)
 }
 
-function groupPhrase(group: GroupSummary): string {
-  if (group.groupKind === "city") return `answers shared from ${group.groupLabel}`
-  if (group.groupKind === "country") return `answers shared from ${group.groupLabel}`
-  if (group.groupKind === "everyone") return "answers shared from all cities"
-  return `answers shared from ${group.groupLabel}`
+function samePickCount(row: PublicAnswer, others: readonly PublicAnswer[]): number {
+  const mine = row.labels?.brands.find((brand) => brand.topPick && brand.recommended === "yes")
+  if (!mine || !mine.known) return 0
+  return others.filter((other) => {
+    const pick = other.labels?.brands.find((brand) => brand.topPick && brand.recommended === "yes")
+    return Boolean(pick?.known && pick.name === mine.name)
+  }).length
 }
 
-export function comparisonSentence(yourAssistant: Assistant, yourTopPick: string | null, group: GroupSummary): string {
-  const assistantName = yourAssistant === "chatgpt" ? "ChatGPT" : yourAssistant === "claude" ? "Claude" : "Gemini"
-  const yours = yourTopPick ?? "no clear top pick"
-  if (group.questionKind === "city-named") {
-    if (group.band === "hidden") {
-      return `${assistantName} told me ${yours}. ${group.groupLabel} has ${group.answerCount} answers so far. 10 are needed before a city result is shown.`
-    }
-    const leading = group.leadingTopPick ?? "no shared top pick"
-    const share = formatShare(
-      group.topPicks.find((pick) => pick.name === leading)?.count ?? 0,
-      group.answerCount,
-      group.band,
-    )
-    const agree = group.agreement === null ? "" : ` Agreement in ${group.groupLabel}: ${Math.round(group.agreement * 100)}% of answers named that same top pick.`
-    return `${assistantName} told me ${yours}. In ${group.groupLabel}, ${share} ${groupPhrase(group)} picked ${leading}.${agree}`
+export function revealHeadline(input: {
+  yourPublicPick: string | null
+  sameTopPickCount: number
+  otherCount: number
+  band: SampleBand
+}): string {
+  if (!input.yourPublicPick) {
+    return "No clear top pick, so there is nothing to compare."
   }
-  if (group.band === "hidden") {
-    return `${assistantName} told me ${yours}. Not enough answers yet in ${group.groupLabel} (${group.answerCount}).`
+  if (input.yourPublicPick === OTHER_NAMES) {
+    return input.otherCount < 10
+      ? "Not enough other answers yet to compare top picks."
+      : "Your top pick is not a reviewed name, so it is not compared with the others yet."
   }
-  const leading = group.leadingTopPick ?? "no shared top pick"
-  const count = group.topPicks.find((pick) => pick.name === leading)?.count ?? 0
-  const share = formatShare(count, group.answerCount, group.band)
-  return `${assistantName} told me ${yours}. ${share} ${groupPhrase(group)} picked ${leading}.`
+  if (input.band === "hidden") {
+    return `${input.otherCount} others so far. 10 are needed before a split is shown.`
+  }
+  if (input.band === "counts") {
+    return `${input.sameTopPickCount} of ${input.otherCount} others picked ${input.yourPublicPick} as the top pick.`
+  }
+  const pct = Math.round((input.sameTopPickCount / input.otherCount) * 100)
+  if (isMinorityPick(input.sameTopPickCount, input.otherCount)) {
+    return `Only ${pct}% of ${input.otherCount} others got the same top pick.`
+  }
+  if (isMajorityPick(input.sameTopPickCount, input.otherCount)) {
+    return `${pct}% of ${input.otherCount} others got the same top pick. That was the majority.`
+  }
+  return `${pct}% of ${input.otherCount} others got the same top pick. That was about half.`
 }
 
-export function compareAnswer(row: StoredAnswer, allRows: readonly StoredAnswer[]): ComparisonResult {
+export function assistantSplitLine(item: AssistantSplit): string {
+  const name = item.assistant === "chatgpt" ? "ChatGPT" : item.assistant === "claude" ? "Claude" : "Gemini"
+  if (item.band === "hidden") return `${name}: ${item.answerCount} others · not enough yet`
+  const leading = item.topPicks.find((pick) => pick.name === item.leadingTopPick)
+  if (!leading || !item.leadingTopPick) return `${name}: ${item.answerCount} others · no reviewed top pick yet`
+  if (item.band === "counts") {
+    return `${name}: ${item.answerCount} others · ${leading.count} picked ${item.leadingTopPick} as the top pick`
+  }
+  const pct = Math.round((leading.count / item.answerCount) * 100)
+  return `${name}: ${item.answerCount} others · ${pct}% picked ${item.leadingTopPick} as the top pick`
+}
+
+export function compareAnswer(row: PublicAnswer, allRows: readonly PublicAnswer[]): ComparisonResult {
   const group = summarizeResults(allRows, {
     evidenceType: row.evidenceType,
     questionId: row.questionId,
@@ -184,32 +218,67 @@ export function compareAnswer(row: StoredAnswer, allRows: readonly StoredAnswer[
     cityName: row.cityName,
     countryCode: row.countryCode,
     countryName: row.countryName,
+    excludeId: row.id,
   })
-  const yourTopPick = topPickOf(row)
-  let fallbackNote = `Compared with ${group.answerCount} ${groupPhrase(group)}.`
+  const others = allRows.filter((item) =>
+    item.id !== row.id
+    && item.evidenceType === row.evidenceType
+    && item.questionId === row.questionId
+    && item.moderationStatus === "accepted"
+    && (group.groupKind === "city" || group.groupKind === "city-progress" ? item.cityId === row.cityId
+      : group.groupKind === "country" ? item.countryCode === row.countryCode
+      : true),
+  )
+  const yourPublicPick = publicTopPickOf(row)
+  const sameTopPickCount = samePickCount(row, others)
+  const matchKind = !yourPublicPick || yourPublicPick === OTHER_NAMES || group.band === "hidden"
+    ? "none"
+    : isMinorityPick(sameTopPickCount, group.answerCount) ? "minority"
+    : isMajorityPick(sameTopPickCount, group.answerCount) ? "majority"
+    : "middle"
+  const headline = revealHeadline({
+    yourPublicPick,
+    sameTopPickCount,
+    otherCount: group.answerCount,
+    band: group.band,
+  })
+  const assistantName = row.assistant === "chatgpt" ? "ChatGPT" : row.assistant === "claude" ? "Claude" : "Gemini"
+  const yours = yourPublicPick ?? "no top pick"
+  const sentence = `${assistantName} told me ${yours === OTHER_NAMES ? "another name" : yours}. ${headline}`
+  let fallbackNote = `Compared with ${group.answerCount} others from all three assistants, shared from ${group.groupLabel}.`
   if (row.questionKind === "city-named") {
     fallbackNote = group.band === "hidden"
-      ? `${row.cityName} does not have enough answers yet. City-named questions are not compared with a country or worldwide pick.`
-      : `Compared only with answers from ${row.cityName}, because the question names the city.`
+      ? `${row.cityName} does not have enough others yet. City-named questions stay inside that city. The group covers ChatGPT, Claude and Gemini.`
+      : `Compared only with others from ${row.cityName}, because the question names the city. The group covers ChatGPT, Claude and Gemini.`
   } else if (group.groupKind === "country") {
-    fallbackNote = `${row.cityName} has fewer than 10 answers, so this compares with ${group.answerCount} answers shared from ${row.countryName}.`
+    fallbackNote = `${row.cityName} has fewer than 10 others, so this compares with ${group.answerCount} others shared from ${row.countryName}, across ChatGPT, Claude and Gemini.`
   } else if (group.groupKind === "everyone") {
-    fallbackNote = `${row.cityName} and ${row.countryName} have fewer than 10 answers, so this compares with ${group.answerCount} answers shared from all cities.`
-  } else if (group.band === "hidden") {
-    fallbackNote = `Not enough answers yet. ${group.answerCount} accepted answers are in the smallest group that can be shown.`
+    fallbackNote = `${row.cityName} and ${row.countryName} have fewer than 10 others, so this compares with ${group.answerCount} others from all cities, across ChatGPT, Claude and Gemini.`
   }
   return {
     evidenceType: row.evidenceType,
     questionKind: row.questionKind,
-    yourTopPick,
+    yourTopPick: yourPublicPick,
+    yourPublicPick,
     yourAssistant: row.assistant,
+    sameTopPickCount,
+    matchKind,
     group,
-    sentence: comparisonSentence(row.assistant, yourTopPick, group),
+    sentence,
+    headline,
     fallbackNote,
   }
 }
 
-/** Guard used by tests: a city-named summary must never fall back past the city. */
 export function cityNamedComparisonStaysInCity(group: GroupSummary): boolean {
   return group.questionKind !== "city-named" || group.groupKind === "city" || group.groupKind === "city-progress"
+}
+
+export function agreementShare(rows: readonly PublicAnswer[]): { leadingTopPick: string | null; agreement: number | null } {
+  if (rows.length === 0) return { leadingTopPick: null, agreement: null }
+  const picks = countTopPicks(rows)
+  const leading = leadingReviewed(picks)
+  if (!leading) return { leadingTopPick: null, agreement: 0 }
+  const count = picks.find((pick) => pick.name === leading)?.count ?? 0
+  return { leadingTopPick: leading, agreement: sampleBand(rows.length) === "percent" ? count / rows.length : null }
 }

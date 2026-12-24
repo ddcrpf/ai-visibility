@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server"
 
 import { dictionaryText, toCsv, toJsonl } from "@/server/commons/export"
+import { commonsOffResponse } from "@/server/commons/guard"
 import { getStore } from "@/server/commons/store"
 import { EVIDENCE_TYPES, type EvidenceType } from "@/server/commons/types"
 
 export async function GET(request: Request) {
+  const blocked = commonsOffResponse()
+  if (blocked) return blocked
   const url = new URL(request.url)
   const evidence = url.searchParams.get("evidence")
   const format = url.searchParams.get("format") ?? "jsonl"
@@ -15,8 +18,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Use evidence=example, volunteer or api." }, { status: 400 })
   }
   const type = evidence as EvidenceType
+  const off = commonsOffResponse()
+  if (off) return off
   const store = await getStore()
-  const rows = await store.list(type)
+  const rows = await store.listPublic(type)
   if (format === "csv") {
     return new NextResponse(toCsv(rows, type), {
       headers: {

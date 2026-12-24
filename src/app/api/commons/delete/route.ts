@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 
 import { hashDeleteCode, normalizeDeleteCode } from "@/server/commons/delete-code"
+import { commonsOffResponse } from "@/server/commons/guard"
 import { takeDeleteAttempt } from "@/server/commons/rate-limit"
 import { getStore } from "@/server/commons/store"
 import { clientIp } from "@/server/commons/submit"
@@ -8,6 +9,8 @@ import { clientIp } from "@/server/commons/submit"
 const GENERIC = "That code did not remove an answer. Check the code and try again."
 
 export async function POST(request: Request) {
+  const off = commonsOffResponse()
+  if (off) return off
   if (!takeDeleteAttempt(clientIp(request))) {
     return NextResponse.json({ error: "Too many delete attempts. Try again tomorrow." }, { status: 429 })
   }

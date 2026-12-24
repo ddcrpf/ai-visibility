@@ -2,11 +2,12 @@ import { notFound } from "next/navigation"
 
 import { CommonsFrame } from "@/components/commons/commons-frame"
 import { getStore } from "@/server/commons/store"
+import { commonsEnabled } from "@/server/commons/flag"
 
 export const dynamic = "force-dynamic"
 
 export default async function ReviewPage() {
-  if (process.env.APP_COMMONS_REVIEW !== "true") notFound()
+  if (!commonsEnabled() || process.env.APP_COMMONS_REVIEW !== "true") notFound()
   const store = await getStore()
   const held = [
     ...(await store.list("example")),

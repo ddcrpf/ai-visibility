@@ -14,12 +14,13 @@ export async function submitAnswer(store: CommonsStore, body: unknown, today = n
   const city = cityById(parsed.value.cityId)!
   const evidenceType = question.example ? "example" as const : "volunteer" as const
   const existing = await store.list(evidenceType)
+  const answeredOn = today.toISOString().slice(0, 10)
   const decision = moderateSubmission({
     answerText: parsed.value.answerText,
     questionId: question.id,
     cityId: city.id,
     cityName: city.name,
-    labels: parsed.labels,
+    answeredOn,
     existing,
   })
   const deleteCode = createDeleteCode()
@@ -36,7 +37,7 @@ export async function submitAnswer(store: CommonsStore, body: unknown, today = n
     cityName: city.name,
     countryCode: city.country,
     countryName: city.countryName,
-    answeredOn: today.toISOString().slice(0, 10),
+    answeredOn,
     evidenceType,
     labels: parsed.labels,
     labelsVersion: parsed.labels.labelsVersion,
@@ -46,14 +47,15 @@ export async function submitAnswer(store: CommonsStore, body: unknown, today = n
     moderationStatus: decision.status,
     moderationReason: decision.reason,
     deleteCodeHash: hashDeleteCode(deleteCode),
-    unknownBrandsPending: decision.unknownBrandsPending,
+    unknownBrandsPending: parsed.labels.brands.some((brand) => !brand.known),
     signedIn: parsed.value.signedIn,
     consentNoticeVersion: parsed.value.consentNoticeVersion,
     modelName: null,
     headlineRule: HEADLINE_RULE,
+    reviewFlag: decision.reviewFlag,
   }
   await store.insert(row)
-  const pool = await store.list(evidenceType)
+  const pool = await store.listPublic(evidenceType)
   const comparison = decision.status === "accepted" ? compareAnswer(row, pool) : null
   return {
     ok: true as const,
@@ -64,11 +66,14 @@ export async function submitAnswer(store: CommonsStore, body: unknown, today = n
     example: evidenceType === "example",
     deleteCode,
     comparison,
+    answeredOn,
   }
 }
 
 export function clientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")
-  if (forwarded) return forwarded.split(",")[0]!.trim() || "unknown"
-  return request.headers.get("x-real-ip") || "local"
+  if (process.env.APP_COMMONS_TRUST_PROXY === "true") {
+    const forwarded = request.headers.get("x-forwarded-for")
+    if (forwarded) return forwarded.split(",")[0]!.trim() || "unknown"
+  }
+  return "local"
 }

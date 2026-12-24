@@ -3,6 +3,7 @@ import { stdin as input, stdout as output } from "node:process"
 
 import { planRelabel, relabelStoredAnswers } from "../src/server/commons/relabel"
 import { postgresStore } from "../src/server/commons/store"
+import { assertLocalDatabaseUrl } from "../src/server/commons/local-db"
 import type { EvidenceType } from "../src/server/commons/types"
 
 function flag(argv: string[], name: string): string | undefined {
@@ -35,6 +36,7 @@ async function main(): Promise<number> {
   const capUsd = capRaw ? Number(capRaw) : null
   const url = process.env.DATABASE_URL
   if (!url) throw new Error("DATABASE_URL is not set")
+  assertLocalDatabaseUrl(url)
   const store = await postgresStore(url)
   const plan = await planRelabel(store, evidence, process.env.APP_JUDGE_MODEL ?? null)
   const estimate = `Answers: ${plan.answers}\nWorst-case judge cost: $${plan.worstCaseUsd.toFixed(4)}\nSpend cap: ${capUsd ?? "none"}`

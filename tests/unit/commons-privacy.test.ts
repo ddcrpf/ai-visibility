@@ -46,6 +46,7 @@ function volunteer(overrides: Partial<StoredAnswer> & Pick<StoredAnswer, "id" | 
     consentNoticeVersion: NOTICE_VERSION,
     modelName: null,
     headlineRule: HEADLINE_RULE,
+    reviewFlag: null,
     ...overrides,
   }
 }
@@ -155,8 +156,8 @@ describe("exports and cards", () => {
     const seed = exampleSeedRows()
     const mine = seed.find((row) => row.cityId === "1275339" && row.questionId === "example-oily-sunscreen")!
     const svg = cardSvg(mine, seed, "landscape")
-    expect(svg).toContain("Example data")
-    expect(svg).toContain("84")
+    expect(svg).toContain("EXAMPLE DATA")
+    expect(svg).toContain("83")
     expect(svg).toContain("Not affiliated with OpenAI, Anthropic or Google")
     expect(svg).not.toContain(mine.answerText)
     expect(svg).not.toMatch(/people in Mumbai/)
@@ -176,7 +177,7 @@ describe("exports and cards", () => {
 
     const result = await submitAnswer(store, {
       questionId: "university-laptop",
-      answerText: "See https://example.com for a laptop for university notes.",
+      answerText: "See https://example.com for a Nimbus laptop for university notes.",
       assistant: "claude",
       cityId: "2950159",
       recommended: ["Nimbus"],
@@ -185,11 +186,11 @@ describe("exports and cards", () => {
     })
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.held).toBe(true)
-    const volunteerRows = await store.list("volunteer")
-    expect(toJsonl(volunteerRows, "volunteer")).toBe("")
-    const stored = await store.get(result.id)
-    expect(publicAnswerView(stored!, volunteerRows).held).toBe(true)
+    expect(result.held).toBe(false)
+    const volunteerRows = await store.listPublic("volunteer")
+    expect(toJsonl(volunteerRows, "volunteer")).toContain("Nimbus")
+    const stored = await store.getPublic(result.id)
+    expect(publicAnswerView(stored!, volunteerRows).held).toBe(false)
     expect(JSON.stringify(publicAnswerView(stored!, volunteerRows))).not.toContain("https://example.com")
   })
 

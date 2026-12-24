@@ -103,9 +103,18 @@ alter table commons_api_answers add column if not exists signed_in text;
 alter table commons_api_answers add column if not exists consent_notice_version text;
 alter table commons_api_answers add column if not exists model_name text;
 alter table commons_api_answers add column if not exists headline_rule text not null default 'top-pick-v1';
+alter table commons_example_answers add column if not exists review_flag text;
+alter table commons_volunteer_answers add column if not exists review_flag text;
+alter table commons_api_answers add column if not exists review_flag text;
 
 create index if not exists commons_example_question_idx on commons_example_answers (question_id, moderation_status);
 create index if not exists commons_volunteer_question_idx on commons_volunteer_answers (question_id, moderation_status);
 create index if not exists commons_api_question_idx on commons_api_answers (question_id, moderation_status);
+create table if not exists commons_approved_brands (
+  question_id text not null,
+  name text not null,
+  primary key (question_id, name)
+);
+
 create index if not exists commons_example_delete_idx on commons_example_answers (delete_code_hash);
 create index if not exists commons_volunteer_delete_idx on commons_volunteer_answers (delete_code_hash);

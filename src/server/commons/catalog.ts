@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
+import { approvedBrandsForQuestion } from "./approved-brands"
+import { foldName } from "./privacy"
 import type { BrandSpec, CityRecord, QuestionSpec } from "./types"
 import { BRANDS_VERSION, CITIES_VERSION, QUESTIONS_VERSION } from "./types"
 
@@ -56,7 +58,11 @@ export function questionById(id: string): QuestionSpec | null {
 }
 
 export function brandsForQuestion(questionId: string): BrandSpec[] {
-  return loadBrands().questions[questionId] ?? []
+  const known = loadBrands().questions[questionId] ?? []
+  const extra = approvedBrandsForQuestion(questionId).filter((brand) =>
+    !known.some((item) => foldName(item.name) === foldName(brand.name)),
+  )
+  return [...known, ...extra]
 }
 
 export function cityById(id: string): CityRecord | null {

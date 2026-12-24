@@ -1,7 +1,11 @@
+import { notFound } from "next/navigation"
+
 import { CommonsFrame } from "@/components/commons/commons-frame"
 import { dictionaryText } from "@/server/commons/export"
+import { commonsEnabled } from "@/server/commons/flag"
 
 export default function DataPage() {
+  if (!commonsEnabled()) notFound()
   return (
     <CommonsFrame>
       <p className="commons-kicker">Public dataset</p>

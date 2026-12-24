@@ -92,7 +92,12 @@ export type StoredAnswer = {
   consentNoticeVersion: string | null
   modelName: string | null
   headlineRule: string
+  reviewFlag: string | null
 }
+
+export type PublicAnswer = Omit<StoredAnswer, "answerText" | "deleteCodeHash" | "judgeLabels">
+
+export const OTHER_NAMES = "Other names"
 
 export type PublicLabel = {
   name: string

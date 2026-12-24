@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 
 import { csvCell } from "./privacy"
-import type { EvidenceType, StoredAnswer } from "./types"
+import type { EvidenceType, PublicAnswer } from "./types"
 
 export const EXPORT_DICTIONARY = [
   { field: "question_id", meaning: "Question identifier from data/commons/questions.json." },
@@ -20,29 +20,29 @@ export const EXPORT_DICTIONARY = [
   { field: "signed_in", meaning: "yes, no, not_sure, or empty when the question was left unanswered." },
 ] as const
 
-function accepted(rows: readonly StoredAnswer[], evidenceType: EvidenceType): StoredAnswer[] {
-  return rows.filter((row) => row.evidenceType === evidenceType && row.moderationStatus === "accepted" && !row.unknownBrandsPending)
+function accepted(rows: readonly PublicAnswer[], evidenceType: EvidenceType): PublicAnswer[] {
+  return rows.filter((row) => row.evidenceType === evidenceType && row.moderationStatus === "accepted")
 }
 
-function reviewedBrands(row: StoredAnswer): string[] {
+function reviewedBrands(row: PublicAnswer): string[] {
   return (row.labels?.brands ?? [])
     .filter((brand) => brand.known && brand.recommended === "yes")
     .map((brand) => brand.name)
 }
 
-function topPick(row: StoredAnswer): string {
+function topPick(row: PublicAnswer): string {
   return (row.labels?.brands ?? []).find((brand) => brand.known && brand.topPick && brand.recommended === "yes")?.name ?? ""
 }
 
-function countWhere(rows: readonly StoredAnswer[], predicate: (row: StoredAnswer) => boolean): number {
+function countWhere(rows: readonly PublicAnswer[], predicate: (row: PublicAnswer) => boolean): number {
   return rows.filter(predicate).length
 }
 
-export function exportable(rows: readonly StoredAnswer[], evidenceType: EvidenceType): StoredAnswer[] {
+export function exportable(rows: readonly PublicAnswer[], evidenceType: EvidenceType): PublicAnswer[] {
   return accepted(rows, evidenceType)
 }
 
-export function exportRecord(row: StoredAnswer, pool: readonly StoredAnswer[]) {
+export function exportRecord(row: PublicAnswer, pool: readonly PublicAnswer[]) {
   const group = accepted(pool, row.evidenceType)
   const cityCount = countWhere(group, (item) =>
     item.questionId === row.questionId && item.assistant === row.assistant && item.cityId === row.cityId,
@@ -77,18 +77,18 @@ function sortKey(record: ReturnType<typeof exportRecord>): string {
   return createHash("sha256").update(JSON.stringify(record)).digest("hex")
 }
 
-export function exportRows(rows: readonly StoredAnswer[], evidenceType: EvidenceType) {
+export function exportRows(rows: readonly PublicAnswer[], evidenceType: EvidenceType) {
   return exportable(rows, evidenceType)
     .map((row) => exportRecord(row, rows))
     .sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
 }
 
-export function toJsonl(rows: readonly StoredAnswer[], evidenceType: EvidenceType): string {
+export function toJsonl(rows: readonly PublicAnswer[], evidenceType: EvidenceType): string {
   const exported = exportRows(rows, evidenceType)
   return exported.map((row) => JSON.stringify(row)).join("\n") + (exported.length ? "\n" : "")
 }
 
-export function toCsv(rows: readonly StoredAnswer[], evidenceType: EvidenceType): string {
+export function toCsv(rows: readonly PublicAnswer[], evidenceType: EvidenceType): string {
   const header = EXPORT_DICTIONARY.map((item) => item.field).join(",")
   const lines = exportRows(rows, evidenceType).map((record) =>
     EXPORT_DICTIONARY.map((item) => csvCell(record[item.field as keyof typeof record] as string | number)).join(","),

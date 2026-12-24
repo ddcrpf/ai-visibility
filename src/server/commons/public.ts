@@ -1,10 +1,10 @@
 import { compareAnswer } from "./compare"
 import { publicLabels } from "./privacy"
-import type { StoredAnswer } from "./types"
+import type { PublicAnswer } from "./types"
 
-/** Public JSON never includes answer text, delete hashes, or label evidence quotes. */
-export function publicAnswerView(row: StoredAnswer, pool: readonly StoredAnswer[]) {
-  const accepted = row.moderationStatus === "accepted" && !row.unknownBrandsPending
+/** Public JSON never includes answer text, delete hashes, unlisted names, or label evidence quotes. */
+export function publicAnswerView(row: PublicAnswer, pool: readonly PublicAnswer[]) {
+  const accepted = row.moderationStatus === "accepted"
   return {
     id: row.id,
     questionId: row.questionId,

@@ -15,6 +15,17 @@ export function enoughToCompare(answerCount: number): boolean {
   return sampleBand(answerCount) !== "hidden"
 }
 
+/** A pick is in the minority only when fewer than half of the other answers named it as the top pick. */
+export const MINORITY_CUTOFF = 0.5
+
+export function isMinorityPick(sameTopPick: number, otherCount: number): boolean {
+  return otherCount > 0 && sameTopPick / otherCount < MINORITY_CUTOFF
+}
+
+export function isMajorityPick(sameTopPick: number, otherCount: number): boolean {
+  return otherCount > 0 && sameTopPick / otherCount > MINORITY_CUTOFF
+}
+
 export function formatShare(count: number, total: number, band: SampleBand): string | null {
   if (band === "hidden" || total <= 0) return null
   if (band === "counts") return `${count} of ${total}`

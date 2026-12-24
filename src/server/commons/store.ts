@@ -5,8 +5,10 @@ import { fileURLToPath } from "node:url"
 import { Pool } from "pg"
 
 import { poolConfigFor } from "../db/pool"
+import { loadApprovedBrands, rememberApprovedBrand } from "./approved-brands"
 import { seedExampleIfEmpty } from "./seed"
-import type { EvidenceType, ModerationStatus, StoredAnswer } from "./types"
+import { assertLocalDatabaseUrl } from "./local-db"
+import type { EvidenceType, ModerationStatus, PublicAnswer, StoredAnswer, SubmitterLabels } from "./types"
 
 const schemaSql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "schema.sql"), "utf8")
 
@@ -18,13 +20,31 @@ const TABLES: Record<EvidenceType, string> = {
 
 export type CommonsStore = {
   list(evidenceType: EvidenceType): Promise<StoredAnswer[]>
+  listPublic(evidenceType: EvidenceType): Promise<PublicAnswer[]>
   get(id: string): Promise<StoredAnswer | null>
+  getPublic(id: string): Promise<PublicAnswer | null>
   insert(row: StoredAnswer): Promise<void>
   deleteById(id: string): Promise<boolean>
   findByDeleteHash(hash: string): Promise<StoredAnswer | null>
   updateModeration(id: string, status: ModerationStatus, reason: string | null): Promise<void>
   saveJudgeLabels(id: string, labels: unknown, version: string): Promise<void>
+  saveLabels(id: string, labels: SubmitterLabels, unknownBrandsPending: boolean): Promise<void>
+  saveApprovedBrand?(questionId: string, name: string): Promise<void>
+  deleteApprovedBrand?(questionId: string, name: string): Promise<void>
   close(): Promise<void>
+}
+
+const PUBLIC_COLUMNS = `id, schema_version, question_id, question_version, question_text, question_kind,
+  assistant, city_id, city_name, country_code, country_name, answered_on, evidence_type, labels,
+  labels_version, labelled_by, judge_labels_version, moderation_status, moderation_reason,
+  unknown_brands_pending, signed_in, consent_notice_version, model_name, headline_rule, review_flag`
+
+function toPublic(row: StoredAnswer): PublicAnswer {
+  const { answerText, deleteCodeHash, judgeLabels, ...rest } = row
+  void answerText
+  void deleteCodeHash
+  void judgeLabels
+  return rest
 }
 
 function tableOf(type: EvidenceType): string {
@@ -60,6 +80,7 @@ function fromRow(row: Record<string, unknown>): StoredAnswer {
     consentNoticeVersion: row.consent_notice_version ? String(row.consent_notice_version) : null,
     modelName: row.model_name ? String(row.model_name) : null,
     headlineRule: row.headline_rule ? String(row.headline_rule) : "top-pick-v1",
+    reviewFlag: row.review_flag ? String(row.review_flag) : null,
   }
 }
 
@@ -68,7 +89,12 @@ export function memoryStore(seed: StoredAnswer[] = []): CommonsStore & { rows: S
   return {
     rows,
     async list(evidenceType) { return rows.filter((row) => row.evidenceType === evidenceType) },
+    async listPublic(evidenceType) { return rows.filter((row) => row.evidenceType === evidenceType).map(toPublic) },
     async get(id) { return rows.find((row) => row.id === id) ?? null },
+    async getPublic(id) {
+      const row = rows.find((item) => item.id === id)
+      return row ? toPublic(row) : null
+    },
     async insert(row) { rows.push(row) },
     async deleteById(id) {
       const index = rows.findIndex((row) => row.id === id)
@@ -90,22 +116,44 @@ export function memoryStore(seed: StoredAnswer[] = []): CommonsStore & { rows: S
       row.judgeLabels = labels
       row.judgeLabelsVersion = version
     },
+    async saveLabels(id, labels, unknownBrandsPending) {
+      const row = rows.find((item) => item.id === id)
+      if (!row) return
+      row.labels = labels
+      row.unknownBrandsPending = unknownBrandsPending
+    },
+    async saveApprovedBrand(questionId, name) { rememberApprovedBrand(questionId, name) },
+    async deleteApprovedBrand() { /* memory map is updated by review */ },
     async close() { /* memory */ },
   }
 }
 
 export async function postgresStore(connectionString: string): Promise<CommonsStore> {
+  assertLocalDatabaseUrl(connectionString)
   const pool = new Pool(poolConfigFor(connectionString))
   await pool.query(schemaSql)
+  const approved = await pool.query("select question_id, name from commons_approved_brands")
+  loadApprovedBrands(approved.rows.map((row) => ({ questionId: String(row.question_id), name: String(row.name) })))
   const store: CommonsStore = {
     async list(evidenceType) {
       const { rows } = await pool.query(`select * from ${tableOf(evidenceType)}`)
       return rows.map((row) => fromRow(row as Record<string, unknown>))
     },
+    async listPublic(evidenceType) {
+      const { rows } = await pool.query(`select ${PUBLIC_COLUMNS} from ${tableOf(evidenceType)}`)
+      return rows.map((row) => toPublic(fromRow({ ...row, answer_text: "", delete_code_hash: null, judge_labels: null } as Record<string, unknown>)))
+    },
     async get(id) {
       for (const type of ["example", "volunteer", "api"] as const) {
         const { rows } = await pool.query(`select * from ${tableOf(type)} where id = $1`, [id])
         if (rows[0]) return fromRow(rows[0] as Record<string, unknown>)
+      }
+      return null
+    },
+    async getPublic(id) {
+      for (const type of ["example", "volunteer", "api"] as const) {
+        const { rows } = await pool.query(`select ${PUBLIC_COLUMNS} from ${tableOf(type)} where id = $1`, [id])
+        if (rows[0]) return toPublic(fromRow({ ...rows[0], answer_text: "", delete_code_hash: null, judge_labels: null } as Record<string, unknown>))
       }
       return null
     },
@@ -115,15 +163,15 @@ export async function postgresStore(connectionString: string): Promise<CommonsSt
           id, schema_version, question_id, question_version, question_text, question_kind, answer_text,
           assistant, city_id, city_name, country_code, country_name, answered_on, evidence_type, labels,
           labels_version, labelled_by, judge_labels, judge_labels_version, moderation_status, moderation_reason,
-          delete_code_hash, unknown_brands_pending, signed_in, consent_notice_version, model_name, headline_rule
-        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16,$17,$18::jsonb,$19,$20,$21,$22,$23,$24,$25,$26,$27)`,
+          delete_code_hash, unknown_brands_pending, signed_in, consent_notice_version, model_name, headline_rule, review_flag
+        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16,$17,$18::jsonb,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)`,
         [
           row.id, row.schemaVersion, row.questionId, row.questionVersion, row.questionText, row.questionKind, row.answerText,
           row.assistant, row.cityId, row.cityName, row.countryCode, row.countryName, row.answeredOn, row.evidenceType,
           row.labels ? JSON.stringify(row.labels) : null, row.labelsVersion, row.labelledBy,
           row.judgeLabels ? JSON.stringify(row.judgeLabels) : null, row.judgeLabelsVersion,
           row.moderationStatus, row.moderationReason, row.deleteCodeHash, row.unknownBrandsPending,
-          row.signedIn, row.consentNoticeVersion, row.modelName, row.headlineRule,
+          row.signedIn, row.consentNoticeVersion, row.modelName, row.headlineRule, row.reviewFlag,
         ],
       )
     },
@@ -157,6 +205,24 @@ export async function postgresStore(connectionString: string): Promise<CommonsSt
         [id, JSON.stringify(labels), version],
       )
     },
+    async saveLabels(id, labels, unknownBrandsPending) {
+      const row = await store.getPublic(id)
+      if (!row) return
+      await pool.query(
+        `update ${tableOf(row.evidenceType)} set labels = $2::jsonb, unknown_brands_pending = $3 where id = $1`,
+        [id, JSON.stringify(labels), unknownBrandsPending],
+      )
+    },
+    async saveApprovedBrand(questionId, name) {
+      rememberApprovedBrand(questionId, name)
+      await pool.query(
+        "insert into commons_approved_brands (question_id, name) values ($1, $2) on conflict do nothing",
+        [questionId, name],
+      )
+    },
+    async deleteApprovedBrand(questionId, name) {
+      await pool.query("delete from commons_approved_brands where question_id = $1 and name = $2", [questionId, name])
+    },
     async close() { await pool.end() },
   }
   return store
@@ -172,6 +238,7 @@ export async function getStore(): Promise<CommonsStore> {
   if (singleton) return singleton
   const url = process.env.DATABASE_URL
   if (!url) throw new Error("DATABASE_URL is not set")
+  assertLocalDatabaseUrl(url)
   singleton = await postgresStore(url)
   await seedExampleIfEmpty(singleton)
   return singleton

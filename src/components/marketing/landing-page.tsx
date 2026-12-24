@@ -3,6 +3,7 @@ import Link from "next/link"
 import { SiteFooter, SiteHeader } from "@/components/marketing/site-frame"
 import { Button } from "@/components/ui/button"
 import { PROJECT_NAME, PROJECT_POSITIONING, PROJECT_TAGLINE } from "@/project"
+import { commonsEnabled } from "@/server/commons/flag"
 
 export function LandingPage() {
   return (
@@ -15,7 +16,7 @@ export function LandingPage() {
         <div className="flex gap-3">
           <Button asChild><Link href="/sign-up">Start a workspace</Link></Button>
           <Button asChild variant="outline"><Link href="/overview">View the sample report</Link></Button>
-          <Button asChild variant="outline"><Link href="/today">Share an assistant answer</Link></Button>
+          {commonsEnabled() ? <Button asChild variant="outline"><Link href="/today">Share an assistant answer</Link></Button> : null}
         </div>
       </main>
       <SiteFooter />

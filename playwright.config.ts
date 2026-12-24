@@ -19,7 +19,8 @@ export default defineConfig({
     reuseExistingServer: false,
     env: {
       APP_SAMPLE_REPORT: "true",
-      DATABASE_URL: process.env.DATABASE_URL ?? "postgresql://answerledger:answerledger@127.0.0.1:5432/answerledger",
+      APP_COMMONS: "true",
+      DATABASE_URL: process.env.COMMONS_E2E_DATABASE_URL ?? "postgresql://answerledger:answerledger@127.0.0.1:5432/answerledger_e2e",
     },
     timeout: 180_000,
   },

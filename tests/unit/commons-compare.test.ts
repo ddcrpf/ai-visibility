@@ -33,6 +33,7 @@ function row(overrides: Partial<StoredAnswer> & Pick<StoredAnswer, "id" | "cityI
     consentNoticeVersion: null,
     modelName: null,
     headlineRule: "top-pick-v1",
+    reviewFlag: null,
     ...overrides,
   }
 }
@@ -130,8 +131,8 @@ describe("comparison groups", () => {
   it("writes a comparison sentence from stored labels", () => {
     const mine = seed.find((item) => item.cityId === "1275339" && item.questionId === "example-oily-sunscreen")!
     const comparison = compareAnswer(mine, seed)
-    expect(comparison.sentence).toMatch(/answers shared from Mumbai/)
+    expect(comparison.sentence).toMatch(/others/)
     expect(comparison.sentence).not.toMatch(/people in Mumbai/)
-    expect(comparison.group.answerCount).toBe(84)
+    expect(comparison.group.answerCount).toBe(83)
   })
 })

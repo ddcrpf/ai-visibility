@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher"
+import { WorkspaceSwitcher, type WorkspaceIdentity } from "@/components/app-shell/workspace-switcher"
 import { appRoutes } from "@/components/app-shell/navigation"
 import {
   Sidebar,
@@ -24,9 +24,10 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 
 type AppSidebarProps = {
   pathname?: string
+  workspace?: WorkspaceIdentity
 }
 
-export function AppSidebar({ pathname: suppliedPathname }: AppSidebarProps) {
+export function AppSidebar({ pathname: suppliedPathname, workspace }: AppSidebarProps) {
   const currentPathname = usePathname()
   const pathname = suppliedPathname ?? currentPathname
 
@@ -34,7 +35,11 @@ export function AppSidebar({ pathname: suppliedPathname }: AppSidebarProps) {
     <TooltipProvider>
       <Sidebar collapsible="icon" variant="sidebar">
         <SidebarHeader className="py-3">
-          <WorkspaceSwitcher />
+          <WorkspaceSwitcher
+            brandName={workspace?.brandName ?? null}
+            sample={workspace?.sample}
+            workspaceName={workspace?.workspaceName ?? null}
+          />
         </SidebarHeader>
         <SidebarSeparator />
         <SidebarContent>

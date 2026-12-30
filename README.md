@@ -16,16 +16,25 @@ No collector or judge in this repository has been run against a live provider. T
 docker compose up
 ```
 
-Postgres comes up locally. The `answerledger` service runs the sunscreen demo in India (Mumbai and Delhi, fictional brands) and exits. The log shows the worst-case cost, then `Dry run: no API calls`, then a label per city.
+Postgres comes up locally. The `answerledger` service runs the sunscreen demo in India (Mumbai and Delhi, fictional brands) and exits. The `dashboard` service stays up. The log shows the worst-case cost, then `Dry run: no API calls`, then a label per city, then `Open the local results page: http://127.0.0.1:3000/quickstart`. That page is local only. It shows the run summary, named and recommended counts by city and collector, each answer with its labels, failures and cost. A dry run is labelled as a dry run. Counts stay counts.
 
 ![Dry run of the sunscreen demo](docs/assets/quickstart.gif)
 
-The same command on the host, after `npm ci`:
+Docker only: `docker compose up` starts Postgres, runs the dry run, and leaves the results page at `http://127.0.0.1:3000/quickstart`.
+
+Host route, after `npm ci`. Start only Postgres, then run the quickstart and the app on the host:
 
 ```bash
+docker compose up postgres
+export DATABASE_URL=postgresql://answerledger:answerledger@127.0.0.1:5432/answerledger
+export APP_LOCAL_QUICKSTART=true
 npm run quickstart -- --dry-run
-npx tsx scripts/quickstart.ts --help
+npm run dev -- --hostname 127.0.0.1
 ```
+
+Then open `http://127.0.0.1:3000/quickstart`. `npx tsx scripts/quickstart.ts --help` lists the other flags.
+
+The results page checks the request Host header. That check is not a login. Bind the host route to `127.0.0.1`, and never set `APP_LOCAL_QUICKSTART` on a server other people can reach.
 
 ### A paid run
 
@@ -45,7 +54,9 @@ QUICKSTART_DRY_RUN=false QUICKSTART_CONFIRM=yes SPEND_CAP_USD=2 OPENAI_API_KEY=s
 
 The demo config is [`examples/sunscreens-india.json`](examples/sunscreens-india.json). Brands in it are fictional.
 
-The Next.js dashboard is separate: `npm run dev` with `APP_SAMPLE_REPORT=true` shows a sample report. The dashboard's full schema is still the SQL in `supabase/migrations`.
+The measurement dashboard is `npm run dev`. Its headline is the need-weighted recommended score for each assistant that was measured, with named shown beside it. The judge is off unless `APP_JUDGE_ENABLED=true` and `ANTHROPIC_API_KEY` are set; that makes paid calls. With no labels the dashboard says recommended is not measured yet. The judge has not been checked against human labels. `APP_SAMPLE_REPORT=true` shows a sample report and says it is a sample. The dashboard's full schema is the SQL in `supabase/migrations`. Applying that schema needs the roles `anon`, `authenticated` and `service_role`. Quickstart results use a separate local page and do not need that schema.
+
+Repeats spread over three days, question shuffling, city variants beyond naming the city in the question, and fix tickets that reopen on regression are not in this repository.
 
 ## What a run stores
 
@@ -154,7 +165,7 @@ npm run lint
 
 [`CONTRIBUTING.md`](CONTRIBUTING.md) covers a new collector and a new judge eval. [`ROADMAP.md`](ROADMAP.md) is the unfinished work. [`docs/good-first-issues.md`](docs/good-first-issues.md) lists ten small issues. [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) is the community standard.
 
-Tests do not call paid APIs. CI runs lint, typecheck, and the unit tests.
+Tests do not call paid APIs. CI runs lint, typecheck, the unit tests, and a Compose dry run of the local results page.
 
 ## License
 

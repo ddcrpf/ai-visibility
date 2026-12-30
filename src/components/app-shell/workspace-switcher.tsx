@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronsUpDown, Plus } from "lucide-react"
+import { ChevronsUpDown } from "lucide-react"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
@@ -8,12 +8,26 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
 
-export function WorkspaceSwitcher() {
+export type WorkspaceIdentity = {
+  workspaceName: string | null
+  brandName: string | null
+  sample?: boolean
+}
+
+function initials(value: string): string {
+  const parts = value.trim().split(/\s+/).filter(Boolean)
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "—"
+}
+
+export function WorkspaceSwitcher({ workspaceName, brandName, sample = false }: WorkspaceIdentity) {
+  const title = workspaceName?.trim() || "No workspace"
+  const subtitle = sample
+    ? "Sample report"
+    : brandName?.trim() || (workspaceName ? "No brand yet" : "Sign in to open a workspace")
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -21,11 +35,11 @@ export function WorkspaceSwitcher() {
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton className="h-auto py-2" size="lg">
               <Avatar className="rounded-lg" size="sm">
-                <AvatarFallback className="rounded-lg bg-primary text-primary-foreground">FP</AvatarFallback>
+                <AvatarFallback className="rounded-lg bg-primary text-primary-foreground">{initials(title)}</AvatarFallback>
               </Avatar>
               <span className="min-w-0 flex-1 text-left">
-                <span className="block truncate font-medium">Sample Brand</span>
-                <span className="block truncate text-xs text-muted-foreground">Rapid Report</span>
+                <span className="block truncate font-medium">{title}</span>
+                <span className="block truncate text-xs text-muted-foreground">{subtitle}</span>
               </span>
               <ChevronsUpDown className="ml-auto text-muted-foreground" aria-hidden="true" />
             </SidebarMenuButton>
@@ -34,14 +48,9 @@ export function WorkspaceSwitcher() {
             <DropdownMenuLabel>Workspace</DropdownMenuLabel>
             <DropdownMenuItem>
               <Avatar size="sm">
-                <AvatarFallback>FP</AvatarFallback>
+                <AvatarFallback>{initials(title)}</AvatarFallback>
               </Avatar>
-              Sample Brand
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem disabled>
-              <Plus />
-              Add workspace
+              {title}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

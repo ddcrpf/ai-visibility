@@ -19,7 +19,7 @@ export default async function ExampleStudyPage({ searchParams }: ExampleStudyPag
   const report = await getVisibilityReport(filters, identity)
   if (!report) return <ReportEmptyState signedIn={identity !== null} devSignInAvailable={devAuthSecret() !== null} />
 
-  return <VeloraOverview filters={<ReportFilterBar basePath="/overview/example" lockScope={report.scopeLocked} value={scopedFilters(filters, report)} />} report={report} />
+  return <VeloraOverview filters={<ReportFilterBar basePath="/overview/example" lockScope={report.scopeLocked} measuredLabels={report.surfaces.map((surface) => surface.label)} value={scopedFilters(filters, report)} />} report={report} />
 }
 
 function toUrlSearchParams(values: Record<string, string | string[] | undefined>) {

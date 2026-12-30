@@ -8,8 +8,8 @@ export function competitiveSummary(report: VisibilityReport): string {
   if (current.shareOfVoice !== null && leader && measured.length === report.competitors.length) {
     return `Your brand ranks #${current.rank} with ${current.shareOfVoice}% share of voice. ${leader.brand} leads at ${leader.shareOfVoice}%.`
   }
-  if (current.coverage === null) return "Coverage is not available because no target published results."
-  return `Your brand ranks #${current.rank} of ${report.competitors.length} by coverage at ${current.coverage}%. Competitor share of voice is not measured yet.`
+  if (current.coverage === null) return "Named coverage is not available because no target published results."
+  return `Your brand ranks #${current.rank} of ${report.competitors.length} by named coverage at ${current.coverage}%. Competitor share of voice is not measured yet.`
 }
 
 export function formatSentiment(value: number | null): string {

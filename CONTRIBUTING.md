@@ -20,9 +20,9 @@ The quickstart uses local Postgres from Docker and does not need a Supabase acco
 docker compose up
 ```
 
-That default is a dry run. It makes no provider calls. A paid run is in the README and always prints a cost estimate first.
+That default is a dry run. It makes no provider calls. A paid run is in the README and always prints a cost estimate first. After the run, open `http://127.0.0.1:3000/quickstart`. That page is local only.
 
-The Next.js dashboard is `npm run dev`. Its full schema is `supabase/migrations`. Applying that schema needs the roles `anon`, `authenticated` and `service_role`, which a Supabase local stack creates. The quickstart tables are separate and are created by `docker compose` and by the CLI.
+The Next.js dashboard is `npm run dev -- --hostname 127.0.0.1`. Its full schema is `supabase/migrations`. Applying that schema needs the roles `anon`, `authenticated` and `service_role`, which a Supabase local stack creates. The quickstart tables are separate and are created by `docker compose` and by the CLI.
 
 ## Tests
 

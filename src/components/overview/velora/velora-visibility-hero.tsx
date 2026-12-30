@@ -42,6 +42,7 @@ export function VeloraVisibilityHero({ report }: { report: VisibilityReport }) {
               kind={report.kind}
               questionCount={report.questionCount}
               scope={report.scope}
+              surfaces={report.surfaces}
             />
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -53,7 +54,7 @@ export function VeloraVisibilityHero({ report }: { report: VisibilityReport }) {
                 </Link>
               </Button>
             )}
-            {report.scoreChange !== null && (
+            {report.score !== null && report.scoreChange !== null && (
               <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700">
                 <TrendingUp className="size-4" aria-hidden="true" />
                 {report.scoreChange} points since last run
@@ -67,10 +68,14 @@ export function VeloraVisibilityHero({ report }: { report: VisibilityReport }) {
               <p className="text-center text-sm font-medium text-muted-foreground">{report.brandName}</p>
             </Card3DItem>
             <Card3DItem depth={58}>
-              <ScoreGauge score={report.score} />
+              <ScoreGauge score={report.recommendedMeasured ? report.score : null} />
             </Card3DItem>
             <Card3DItem depth={26}>
-              <p className="text-center text-xs leading-5 text-muted-foreground">One comparable score across the selected market, language, and AI surfaces.</p>
+              <p className="text-center text-xs leading-5 text-muted-foreground">
+                {report.recommendedMeasured
+                  ? "Need-weighted recommended score for one assistant. Several assistants are not blended."
+                  : "Recommended: not measured yet."}
+              </p>
             </Card3DItem>
           </div>
         </Card3D>

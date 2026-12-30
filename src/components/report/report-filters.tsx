@@ -41,9 +41,10 @@ type ReportFiltersProps = {
   value: ReportFilterValues
   onApply: (filters: ReportFilterValues) => void
   lockScope?: boolean
+  measuredLabels?: string[]
 }
 
-export function ReportFilters({ value, onApply, lockScope = false }: ReportFiltersProps) {
+export function ReportFilters({ value, onApply, lockScope = false, measuredLabels }: ReportFiltersProps) {
   const valueKey = JSON.stringify(value)
   const [filterState, setFilterState] = React.useState(() => ({
     valueKey,
@@ -107,6 +108,11 @@ export function ReportFilters({ value, onApply, lockScope = false }: ReportFilte
         value={draft.language}
         onChange={(language) => update("language", language)}
       />
+      {measuredLabels ? (
+        <p className="shrink-0 self-center text-xs text-muted-foreground">
+          {measuredLabels.length === 0 ? "No assistant measured" : measuredLabels.join(", ")}
+        </p>
+      ) : (
       <Popover>
         <PopoverTrigger asChild>
           <Button aria-label="AI surfaces" className="h-10 min-w-36 shrink-0 justify-between" variant="outline">
@@ -139,6 +145,7 @@ export function ReportFilters({ value, onApply, lockScope = false }: ReportFilte
           </Command>
         </PopoverContent>
       </Popover>
+      )}
       {lockScope && <p className="shrink-0 self-center text-xs text-muted-foreground">Fixed by this report&apos;s study</p>}
       {isDirty && <Button className="h-10 shrink-0" onClick={() => onApply(draft)}>Apply filters</Button>}
       {(isDirty || !isDefault) && (

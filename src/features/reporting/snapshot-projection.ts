@@ -98,18 +98,33 @@ function namedFromIndex(index: IndexEstimate | undefined, fallback: Metric): Nam
   }
 }
 
-function recommendedNeedMissing(target: TargetMetrics): boolean {
+function recommendedNeedMissing(target: TargetMetrics, evidence: ReportSnapshotPayload["evidence"]): boolean {
   const named = target.brandIndex?.named
   const recommended = target.brandIndex?.recommended
   if (!named || !recommended) return false
-  const decided = new Set(recommended.byNeed.filter((need) => need.decided > 0).map((need) => need.need))
-  return named.byNeed.some((need) => !decided.has(need.need))
+  if (recommended.missing.length > 0) return true
+  const decidedNeeds = new Set(recommended.byNeed.filter((need) => need.decided > 0).map((need) => need.need))
+  if (named.byNeed.some((need) => !decidedNeeds.has(need.need))) return true
+  const cells = new Map<string, { answers: number; labelled: number; questionId: string }>()
+  const labelledQuestions = new Set<string>()
+  for (const entry of evidence) {
+    if (entry.targetKey !== target.targetKey) continue
+    const key = `${entry.city ?? "all"}/${entry.questionId}`
+    const cell = cells.get(key) ?? { answers: 0, labelled: 0, questionId: entry.questionId }
+    cell.answers += 1
+    if (entry.recommended !== undefined) {
+      cell.labelled += 1
+      labelledQuestions.add(entry.questionId)
+    }
+    cells.set(key, cell)
+  }
+  return [...cells.values()].some((cell) => cell.answers > 0 && cell.labelled === 0 && labelledQuestions.has(cell.questionId))
 }
 
-function recommendedFromTarget(target: TargetMetrics): RecommendedSummary | null {
+function recommendedFromTarget(target: TargetMetrics, evidence: ReportSnapshotPayload["evidence"] = []): RecommendedSummary | null {
   const index = target.brandIndex?.recommended
   if (!index) return null
-  const unavailable = index.value === null || recommendedNeedMissing(target)
+  const unavailable = index.value === null || recommendedNeedMissing(target, evidence)
   return {
     score: unavailable ? null : indexPercent(index.value),
     range: unavailable ? null : indexRangePercent(index.range),
@@ -134,8 +149,8 @@ function unpublishedExplanation(target: TargetMetrics): string {
   return "Planned but unavailable for this run"
 }
 
-function assistantFromTarget(target: TargetMetrics): AssistantHeadline {
-  const recommended = target.status === "published" ? recommendedFromTarget(target) : null
+function assistantFromTarget(target: TargetMetrics, evidence: ReportSnapshotPayload["evidence"]): AssistantHeadline {
+  const recommended = target.status === "published" ? recommendedFromTarget(target, evidence) : null
   const named = target.status === "published" ? namedFromIndex(target.brandIndex?.named, target.brandInclusion) : null
   const labelled = recommended?.labelled ?? (target.brandRecommended ? target.brandRecommended.denominator : 0)
   return {
@@ -153,7 +168,7 @@ function assistantFromTarget(target: TargetMetrics): AssistantHeadline {
   }
 }
 
-function measuredSurface(target: TargetMetrics): SurfaceSummary {
+function measuredSurface(target: TargetMetrics, evidence: ReportSnapshotPayload["evidence"]): SurfaceSummary {
   const label = targetLabel(target.targetKey)
   const fake = isFakeTarget(target.targetKey)
   const base = { id: target.targetKey, label, scoreChange: null, fake, status: target.status }
@@ -166,7 +181,7 @@ function measuredSurface(target: TargetMetrics): SurfaceSummary {
       explanation: unpublishedExplanation(target),
     }
   }
-  const recommended = recommendedFromTarget(target)
+  const recommended = recommendedFromTarget(target, evidence)
   const named = namedFromIndex(target.brandIndex?.named, target.brandInclusion)
   return {
     ...base,
@@ -330,7 +345,7 @@ export function projectSnapshot(
   const share = pool(published.map((target) => target.shareOfVoice))
   const citations = projectCitations(payload)
   const { scope, notes } = snapshotScope(payload, filters)
-  const assistants = payload.targets.map(assistantFromTarget)
+  const assistants = payload.targets.map((target) => assistantFromTarget(target, payload.evidence))
   const description = describeScope(payload, assistants)
   const labelled = assistants.reduce((sum, assistant) => sum + assistant.labelledAnswers, 0)
   const total = assistants.reduce((sum, assistant) => sum + assistant.totalAnswers, 0)
@@ -366,7 +381,7 @@ export function projectSnapshot(
       shareOfVoiceChange: null,
     },
     trend: [],
-    surfaces: payload.targets.map(measuredSurface),
+    surfaces: payload.targets.map((target) => measuredSurface(target, payload.evidence)),
     competitors: projectCompetitors(payload, competitorNames),
     outcomes: [],
     citations,

@@ -205,6 +205,53 @@ describe("recommended counts a person sees", () => {
     expect(screen.queryByText(/Simulated range 100 to 100/)).not.toBeInTheDocument()
   })
 
+  it("hides the score on an old snapshot when one city has no labels for one need", () => {
+    renderReport(payload({
+      questionCount: 2,
+      targets: [target("openai-web-search", {
+        planned: 4, observed: 4,
+        brandInclusion: metric(4, 4),
+        brandIndex: {
+          named: {
+            value: 1, range: { low: 0.9, high: 1 }, decided: 4, undecided: 0,
+            ifUndecidedHigh: 1, ifUndecidedLow: 1, missing: [],
+            byCity: [
+              { city: "delhi", value: 1, range: { low: 0.9, high: 1 } },
+              { city: "mumbai", value: 1, range: { low: 0.9, high: 1 } },
+            ],
+            byNeed: [
+              { need: "need-a", value: 1, decided: 2, undecided: 0, sum: 2 },
+              { need: "need-b", value: 1, decided: 2, undecided: 0, sum: 2 },
+            ],
+          },
+          recommended: {
+            value: 1, range: { low: 1, high: 1 }, decided: 3, undecided: 0,
+            ifUndecidedHigh: 1, ifUndecidedLow: 1, missing: [],
+            byCity: [
+              { city: "delhi", value: 1, range: { low: 1, high: 1 } },
+              { city: "mumbai", value: 1, range: { low: 1, high: 1 } },
+            ],
+            byNeed: [
+              { need: "need-a", value: 1, decided: 2, undecided: 0, sum: 2 },
+              { need: "need-b", value: 1, decided: 1, undecided: 0, sum: 1 },
+            ],
+          },
+        },
+        brandRecommended: metric(3, 3),
+      })],
+      overall: { brandInclusion: metric(4, 4), includedTargets: ["openai-web-search"] },
+      evidence: [
+        { taskId: "mumbai-a", targetKey: "openai-web-search", questionId: "need-a", city: "mumbai", mentioned: ["brand"], domains: [], recommended: ["brand"] },
+        { taskId: "mumbai-b", targetKey: "openai-web-search", questionId: "need-b", city: "mumbai", mentioned: ["brand"], domains: [], recommended: ["brand"] },
+        { taskId: "delhi-a", targetKey: "openai-web-search", questionId: "need-a", city: "delhi", mentioned: ["brand"], domains: [], recommended: ["brand"] },
+        { taskId: "delhi-b", targetKey: "openai-web-search", questionId: "need-b", city: "delhi", mentioned: ["brand"], domains: [] },
+      ],
+    }))
+
+    expect(screen.getAllByText(/Recommended: score not available, some questions have no decided answer yet/).length).toBeGreaterThan(0)
+    expect(screen.queryByText("100")).not.toBeInTheDocument()
+  })
+
   it("says recommended is not measured when the judge is off", () => {
     renderReport(payload({
       targets: [target("openai-web-search", { brandIndex: { named: index(0.5, 12, 6) } })],

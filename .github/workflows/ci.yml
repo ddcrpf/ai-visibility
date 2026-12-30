@@ -45,11 +45,12 @@ jobs:
           body=""
           while [ "$SECONDS" -lt "$deadline" ]; do
             body="$(curl -sS --max-time 10 http://127.0.0.1:3000/quickstart || true)"
-            if printf '%s' "$body" | grep -Fq "This is a dry run. The answers are canned. No provider was called." \
-              && printf '%s' "$body" | grep -Fq "Northstar" \
-              && printf '%s' "$body" | grep -Fq "Answers: 2" \
-              && printf '%s' "$body" | grep -Fq "Named: 2 of 2 labelled answers" \
-              && printf '%s' "$body" | grep -Fq "Recommended: 2 of 2 labelled answers"; then
+            text="$(printf '%s' "$body" | sed 's/<!-- -->//g')"
+            if printf '%s' "$text" | grep -Fq "This is a dry run. The answers are canned. No provider was called." \
+              && printf '%s' "$text" | grep -Fq "Northstar" \
+              && printf '%s' "$text" | grep -Fq "Answers: 2" \
+              && printf '%s' "$text" | grep -Fq "Named: 2 of 2 labelled answers" \
+              && printf '%s' "$text" | grep -Fq "Recommended: 2 of 2 labelled answers"; then
               echo "Quickstart page showed the dry-run notice, Northstar, and the dry-run counts."
               exit 0
             fi

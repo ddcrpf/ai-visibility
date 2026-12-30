@@ -186,6 +186,27 @@ describe("scoreRun", () => {
     expect(recommended?.missing.some((item) => item.endsWith("/need-b"))).toBe(true)
   })
 
+  it("withholds the recommended score when one city has no labels for one need", () => {
+    const questions = [
+      { id: "need-a", text: "need a", intentId: "need-a", kind: "discovery" as const },
+      { id: "need-b", text: "need b", intentId: "need-b", kind: "discovery" as const },
+    ]
+    const observations = [
+      { ...obs("a", "Acme"), questionId: "need-a", city: "mumbai", taskId: "mumbai-a", recommended: ["brand"] },
+      { ...obs("a", "Acme"), questionId: "need-b", city: "mumbai", taskId: "mumbai-b", recommended: ["brand"] },
+      { ...obs("a", "Acme"), questionId: "need-b", city: "delhi", taskId: "delhi-b" },
+    ]
+    const result = scoreRun({
+      plannedByTarget: { a: 3 }, failedByTarget: {}, unavailable: [], brand, competitors, questions,
+      cities: ["delhi", "mumbai"], observations,
+    })
+    const recommended = result.targets[0].brandIndex?.recommended
+
+    expect(recommended?.value).toBeNull()
+    expect(recommended?.range).toBeNull()
+    expect(recommended?.missing).toContain("delhi/need-b")
+  })
+
   it("builds the brand's score need by need, so a need asked more often does not weigh more", () => {
     const asked = (questionId: string, text: string) => ({ ...obs("a", text), questionId, recommended: text.includes("Acme") ? ["brand"] : [] })
     const questions = ["q1", "q2", "q3"].map((id) => ({ id, text: id, intentId: id === "q3" ? "need-b" : "need-a", kind: "discovery" as const }))

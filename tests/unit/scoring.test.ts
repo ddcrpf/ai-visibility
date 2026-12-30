@@ -162,6 +162,30 @@ describe("scoreRun", () => {
     expect(named?.decided).toBe(result.targets[0].brandInclusion.denominator)
   })
 
+  it("withholds the recommended score when a need has answers but no labels", () => {
+    const questions = [
+      { id: "need-a", text: "need a", intentId: "need-a", kind: "discovery" as const },
+      { id: "need-b", text: "need b", intentId: "need-b", kind: "discovery" as const },
+    ]
+    const observations = [
+      ...Array.from({ length: 24 }, (_, index) => ({
+        ...obs("a", "Acme"), questionId: "need-a", taskId: `a-${index}`, recommended: ["brand"],
+      })),
+      ...Array.from({ length: 24 }, (_, index) => ({
+        ...obs("a", "Acme"), questionId: "need-b", taskId: `b-${index}`,
+      })),
+    ]
+    const result = scoreRun({
+      plannedByTarget: { a: 48 }, failedByTarget: {}, unavailable: [], brand, competitors, questions, observations,
+    })
+    const recommended = result.targets[0].brandIndex?.recommended
+
+    expect(result.targets[0].brandRecommended).toEqual({ numerator: 24, denominator: 24, value: 1 })
+    expect(recommended?.value).toBeNull()
+    expect(recommended?.range).toBeNull()
+    expect(recommended?.missing.some((item) => item.endsWith("/need-b"))).toBe(true)
+  })
+
   it("builds the brand's score need by need, so a need asked more often does not weigh more", () => {
     const asked = (questionId: string, text: string) => ({ ...obs("a", text), questionId, recommended: text.includes("Acme") ? ["brand"] : [] })
     const questions = ["q1", "q2", "q3"].map((id) => ({ id, text: id, intentId: id === "q3" ? "need-b" : "need-a", kind: "discovery" as const }))

@@ -1,6 +1,6 @@
 import { summarizeQuickstart } from "@/features/quickstart/summarize"
 import { cityName } from "@/features/reporting/city-projection"
-import { JUDGE_UNCHECKED } from "@/features/reporting/headline-copy"
+import { JUDGE_UNCHECKED, NO_CLEAR_ANSWERS, coverageSentence } from "@/features/reporting/headline-copy"
 import { PROJECT_NAME } from "@/project"
 import type { QuickstartRunView } from "@/server/measurement/quickstart/read-results"
 
@@ -35,8 +35,30 @@ export function QuickstartResults({
   )
 }
 
+function namedLine(labelled: number, named: number, answers: number): string {
+  if (labelled === 0) return answers === 0 ? "Named: not labelled" : "Named: not measured"
+  return `Named: ${named} of ${labelled} labelled answers`
+}
+
+function recommendedLine(labelled: number, recommended: number, decided: number): string {
+  if (labelled === 0) return "Recommended: not measured yet"
+  if (decided === 0) return NO_CLEAR_ANSWERS
+  return `Recommended: ${recommended} of ${decided} labelled answers`
+}
+
+function cityNamed(labelled: number, named: number): string {
+  return labelled === 0 ? "not measured" : `${named} of ${labelled}`
+}
+
+function cityRecommended(labelled: number, recommended: number, decided: number): string {
+  if (labelled === 0) return "not measured yet"
+  if (decided === 0) return NO_CLEAR_ANSWERS
+  return `${recommended} of ${decided}`
+}
+
 function RunView({ run }: { run: QuickstartRunView }) {
   const summary = summarizeQuickstart(run)
+  const unclearNote = coverageSentence(0, summary.unclear)
   return (
     <div className="space-y-6">
       {run.dryRun && (
@@ -62,11 +84,12 @@ function RunView({ run }: { run: QuickstartRunView }) {
             </>
           ) : (
             <>
-              <li>Named: {summary.named} of {summary.labelled} labelled answers</li>
-              <li>Recommended: {summary.labelled === 0 ? "not measured yet" : `${summary.recommended} of ${summary.labelled} labelled answers`}</li>
+              <li>{namedLine(summary.labelled, summary.named, summary.answers)}</li>
+              <li>{recommendedLine(summary.labelled, summary.recommended, summary.recommendedDecided)}</li>
+              {unclearNote && <li>{unclearNote}</li>}
             </>
           )}
-          <li>Cost: ${run.spentUsd.toFixed(4)} (estimate ${run.estimateUsd.toFixed(4)})</li>
+          <li>Cost: ${run.spentUsd.toFixed(4)} (worst-case ceiling ${run.estimateUsd.toFixed(4)})</li>
         </ul>
       </section>
       <section className="rounded-lg border p-4">
@@ -76,8 +99,9 @@ function RunView({ run }: { run: QuickstartRunView }) {
             <li className="rounded-lg border p-3 text-sm" key={`${row.city}-${row.collectorId}`}>
               <p className="font-medium">{row.city === "all" ? "All" : cityName(row.city)} · {row.collectorId}</p>
               <p>Answers: {row.answers}</p>
-              <p>Named: {row.labelled === 0 ? "not labelled" : `${row.named} of ${row.labelled}`}</p>
-              <p>Recommended: {row.labelled === 0 ? "not measured yet" : `${row.recommended} of ${row.labelled}`}</p>
+              <p>Named: {cityNamed(row.labelled, row.named)}</p>
+              <p>{row.recommendedDecided === 0 && row.labelled > 0 ? cityRecommended(row.labelled, row.recommended, row.recommendedDecided) : `Recommended: ${cityRecommended(row.labelled, row.recommended, row.recommendedDecided)}`}</p>
+              {row.unclear > 0 && <p>{coverageSentence(0, row.unclear)}</p>}
               <p>Failed: {row.failed}</p>
             </li>
           ))}
@@ -99,8 +123,8 @@ function RunView({ run }: { run: QuickstartRunView }) {
                 <td className="py-2 pr-3">{row.city === "all" ? "All" : cityName(row.city)}</td>
                 <td className="py-2 pr-3">{row.collectorId}</td>
                 <td className="py-2 pr-3">{row.answers}</td>
-                <td className="py-2 pr-3">{row.labelled === 0 ? "not labelled" : `${row.named} of ${row.labelled}`}</td>
-                <td className="py-2 pr-3">{row.labelled === 0 ? "not measured yet" : `${row.recommended} of ${row.labelled}`}</td>
+                <td className="py-2 pr-3">{cityNamed(row.labelled, row.named)}</td>
+                <td className="py-2 pr-3">{cityRecommended(row.labelled, row.recommended, row.recommendedDecided)}</td>
                 <td className="py-2">{row.failed}</td>
               </tr>
             ))}

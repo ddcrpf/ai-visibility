@@ -37,13 +37,32 @@ describe("quickstart results", () => {
     expect(summary.named).toBe(1)
     expect(summary.recommended).toBe(1)
     expect(summary.rows).toEqual([
-      { city: "mumbai", collectorId: "openai-web-search", answers: 1, named: 1, recommended: 1, labelled: 1, failed: 0 },
-      { city: "delhi", collectorId: "openai-web-search", answers: 1, named: 0, recommended: 0, labelled: 1, failed: 0 },
+      { city: "mumbai", collectorId: "openai-web-search", answers: 1, named: 1, recommended: 1, recommendedDecided: 1, unclear: 0, labelled: 1, failed: 0 },
+      { city: "delhi", collectorId: "openai-web-search", answers: 1, named: 0, recommended: 0, recommendedDecided: 1, unclear: 0, labelled: 1, failed: 0 },
     ])
   })
 
   it("keeps an empty run empty", () => {
     expect(summarizeQuickstart({ ...dryRun, answers: [] })).toMatchObject({ answers: 0, labelled: 0, named: 0, recommended: 0, rows: [] })
+  })
+
+  it("leaves an unclear recommended answer out of the recommended count", () => {
+    const summary = summarizeQuickstart({
+      ...dryRun,
+      answers: [
+        { ...dryRun.answers[0], city: "mumbai", named: true, recommended: "yes" },
+        { ...dryRun.answers[1], city: "delhi", named: true, recommended: "unclear" },
+      ],
+    })
+
+    expect(summary.labelled).toBe(2)
+    expect(summary.named).toBe(2)
+    expect(summary.recommended).toBe(1)
+    expect(summary.recommendedDecided).toBe(1)
+    expect(summary.unclear).toBe(1)
+    expect(summary.rows.find((row) => row.city === "delhi")).toMatchObject({
+      named: 1, labelled: 1, recommended: 0, recommendedDecided: 0, unclear: 1,
+    })
   })
 
   it("leaves answers with unknown brand results out of the labelled denominators", () => {

@@ -20,10 +20,11 @@ type ProductListProps = {
   plan: "starter" | "pro" | "agency" | "enterprise"
   brandName?: string | null
   namedScore?: number | null
+  namedCount?: { numerator: number; denominator: number } | null
   sample?: boolean
 }
 
-export function ProductList({ products, plan, brandName, namedScore, sample = false }: ProductListProps) {
+export function ProductList({ products, plan, brandName, namedScore, namedCount, sample = false }: ProductListProps) {
   const title = brandName?.trim() || "No brand yet"
   return (
     <div className="space-y-5">
@@ -34,9 +35,11 @@ export function ProductList({ products, plan, brandName, namedScore, sample = fa
           <CardAction>
             <span className="flex items-center gap-2">
               {sample && <Badge variant="outline">Sample</Badge>}
-              {namedScore !== null && namedScore !== undefined && (
+              {namedCount ? (
+                <Badge variant="secondary">{namedCount.numerator} of {namedCount.denominator} named</Badge>
+              ) : namedScore !== null && namedScore !== undefined ? (
                 <Badge variant="secondary">{namedScore} named</Badge>
-              )}
+              ) : null}
             </span>
           </CardAction>
         </CardHeader>

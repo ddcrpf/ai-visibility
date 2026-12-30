@@ -19,6 +19,7 @@ export const rapidReportFixture: VisibilityReport = {
   sample: true,
   recommendedMeasured: false,
   namedScore: 67,
+  namedCount: { numerator: 43, denominator: 64 },
   assistants: [],
   labelledAnswers: null,
   rivalMeasure: "named",

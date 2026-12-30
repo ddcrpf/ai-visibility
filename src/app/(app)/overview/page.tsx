@@ -51,7 +51,7 @@ export default async function OverviewPage({ searchParams }: OverviewPageProps) 
       </div>
       <VisibilitySummary report={report} />
       <RecommendationStatus surfaces={report.surfaces} />
-      <FixesCard fixes={measurementFixes(report)} />
+      <FixesCard fixes={measurementFixes(report)} report={report} />
       <MetricStrip report={report} />
       <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
         <CoverageChart report={report} />

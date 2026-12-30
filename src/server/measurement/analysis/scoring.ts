@@ -152,11 +152,38 @@ function brandIndex(discovery: AnalyzedObservation[], input: ScoreRunInput): Pic
   const labelled = discovery.filter((observation) => observation.input.recommended !== undefined)
   const outcome = ({ input: { recommended, unclear } }: AnalyzedObservation) =>
     (unclear?.includes(input.brand.id) ? null : recommended?.includes(input.brand.id) ? 1 : 0)
+  const named = estimateIndex(discovery.map((observation) => ({ ...cell(observation), score: observation.mentioned.includes(input.brand.id) ? 1 : 0 })))
+  if (labelled.length === 0) return { brandIndex: { named } }
+  return { brandIndex: { named, recommended: withholdUnlabelledNeeds(estimateIndex(labelled.map((observation) => ({ ...cell(observation), score: outcome(observation) }))), discovery, needOf) } }
+}
+
+/** A need that was asked but never labelled has no decided answer, so the score stays unavailable. */
+function withholdUnlabelledNeeds(
+  recommended: IndexEstimate,
+  discovery: AnalyzedObservation[],
+  needOf: Map<string, string | undefined>,
+): IndexEstimate {
+  const decidedNeeds = new Set(recommended.byNeed.filter((need) => need.decided > 0).map((need) => need.need))
+  const missing = [...recommended.missing]
+  const byNeed = [...recommended.byNeed]
+  for (const observation of discovery) {
+    const need = needOf.get(observation.input.questionId) ?? observation.input.questionId
+    if (!need || decidedNeeds.has(need)) continue
+    const key = `${observation.input.city ?? "all"}/${need}`
+    if (!missing.includes(key)) missing.push(key)
+    if (!byNeed.some((entry) => entry.need === need)) {
+      byNeed.push({ need, value: null, decided: 0, undecided: 0, sum: 0 })
+    }
+  }
+  if (missing.length === recommended.missing.length && byNeed.length === recommended.byNeed.length) return recommended
   return {
-    brandIndex: {
-      named: estimateIndex(discovery.map((observation) => ({ ...cell(observation), score: observation.mentioned.includes(input.brand.id) ? 1 : 0 }))),
-      ...(labelled.length > 0 ? { recommended: estimateIndex(labelled.map((observation) => ({ ...cell(observation), score: outcome(observation) }))) } : {}),
-    },
+    ...recommended,
+    value: null,
+    range: null,
+    ifUndecidedHigh: null,
+    ifUndecidedLow: null,
+    missing,
+    byNeed,
   }
 }
 

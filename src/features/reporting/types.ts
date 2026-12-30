@@ -191,6 +191,8 @@ export interface VisibilityReport {
   /** Recommended is the headline. Named is never shown under a recommended heading. */
   recommendedMeasured: boolean
   namedScore: number | null
+  /** Raw named count behind namedScore, when the report has one. */
+  namedCount?: { numerator: number; denominator: number } | null
   assistants: AssistantHeadline[]
   labelledAnswers: { labelled: number; total: number } | null
   rivalMeasure: "named"

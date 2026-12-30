@@ -281,10 +281,10 @@ describe("workspace and brand empty states", () => {
   })
 
   it("labels the sample brand and named score on the products page", () => {
-    render(<ProductList brandName="Sample Brand" namedScore={67} plan="starter" products={[]} sample />)
+    render(<ProductList brandName="Sample Brand" namedScore={67} namedCount={{ numerator: 43, denominator: 64 }} plan="starter" products={[]} sample />)
     expect(screen.getByText("Sample Brand")).toBeVisible()
     expect(screen.getByText("Sample")).toBeVisible()
-    expect(screen.getByText("67 named")).toBeVisible()
+    expect(screen.getByText("43 of 64 named")).toBeVisible()
     expect(screen.getByText("Sample report, not a measurement.")).toBeVisible()
   })
 })

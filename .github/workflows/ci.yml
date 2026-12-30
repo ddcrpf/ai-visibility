@@ -46,13 +46,16 @@ jobs:
           while [ "$SECONDS" -lt "$deadline" ]; do
             body="$(curl -sS --max-time 10 http://127.0.0.1:3000/quickstart || true)"
             if printf '%s' "$body" | grep -Fq "This is a dry run. The answers are canned. No provider was called." \
-              && printf '%s' "$body" | grep -Fq "Northstar"; then
-              echo "Quickstart page showed the dry-run notice and the stored Northstar result."
+              && printf '%s' "$body" | grep -Fq "Northstar" \
+              && printf '%s' "$body" | grep -Fq "Answers: 2" \
+              && printf '%s' "$body" | grep -Fq "Named: 2 of 2 labelled answers" \
+              && printf '%s' "$body" | grep -Fq "Recommended: 2 of 2 labelled answers"; then
+              echo "Quickstart page showed the dry-run notice, Northstar, and the dry-run counts."
               exit 0
             fi
             sleep 2
           done
-          echo "Timed out waiting for the dry-run notice and the stored Northstar result."
+          echo "Timed out waiting for the dry-run notice, Northstar, and the dry-run counts."
           printf '%s\n' "$body"
           exit 1
       - name: Reject a non-local Host header

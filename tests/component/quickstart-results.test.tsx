@@ -71,6 +71,44 @@ describe("quickstart results page", () => {
     expect(screen.queryByText("Labelled: 1 of 1")).not.toBeInTheDocument()
   })
 
+  it("leaves an unclear answer out of the recommended count and mentions it separately", () => {
+    render(<QuickstartResults databaseConfigured run={{
+      ...dryRun,
+      answers: [
+        { ...dryRun.answers[0], city: "mumbai", named: true, recommended: "yes" },
+        {
+          ...dryRun.answers[0], city: "delhi", question: "Which sunscreen in Delhi?",
+          answerText: "The answer is unclear.", named: true, recommended: "unclear",
+        },
+      ],
+    }} />)
+
+    expect(screen.getByText("Recommended: 1 of 1 labelled answers")).toBeVisible()
+    expect(screen.queryByText("Recommended: 1 of 2 labelled answers")).not.toBeInTheDocument()
+    expect(screen.getByText("Named: 2 of 2 labelled answers")).toBeVisible()
+    expect(screen.getAllByText(/1 labelled answer was unclear and left out of the count/).length).toBeGreaterThan(0)
+    expect(screen.getByRole("row", { name: /Delhi/ })).toHaveTextContent("no clear answers yet")
+    expect(screen.getByRole("row", { name: /Delhi/ })).not.toHaveTextContent("0 of 1")
+    expect(screen.getByRole("row", { name: /Mumbai/ })).toHaveTextContent("1 of 1")
+  })
+
+  it("says named is not measured when the judge was off", () => {
+    render(<QuickstartResults databaseConfigured run={{
+      ...dryRun,
+      answers: [{ ...dryRun.answers[0], named: null, recommended: null, labels: null }],
+    }} />)
+
+    expect(screen.getAllByText("Named: not measured").length).toBeGreaterThan(0)
+    expect(screen.queryByText("Named: 0 of 0 labelled answers")).not.toBeInTheDocument()
+    expect(screen.getAllByText("Recommended: not measured yet").length).toBeGreaterThan(0)
+  })
+
+  it("labels the stored estimate as the worst-case ceiling", () => {
+    render(<QuickstartResults databaseConfigured run={{ ...dryRun, spentUsd: 0, estimateUsd: 0.548 }} />)
+
+    expect(screen.getByText(/worst-case ceiling \$0\.5480/)).toBeVisible()
+  })
+
   it("says the database could not be reached, without showing the connection string", () => {
     render(<QuickstartResults databaseConfigured databaseError run={null} />)
 

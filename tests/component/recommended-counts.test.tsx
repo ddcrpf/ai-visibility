@@ -173,6 +173,38 @@ describe("recommended counts a person sees", () => {
     recommendedInTwelveNeverAppears()
   })
 
+  it("hides the score on an old snapshot whose recommended index dropped a need with no labels", () => {
+    renderReport(payload({
+      questionCount: 2,
+      targets: [target("openai-web-search", {
+        planned: 48, observed: 48,
+        brandInclusion: metric(48, 48),
+        brandIndex: {
+          named: {
+            value: 1, range: { low: 0.9, high: 1 }, decided: 48, undecided: 0,
+            ifUndecidedHigh: 1, ifUndecidedLow: 1, missing: [], byCity: [],
+            byNeed: [
+              { need: "need-a", value: 1, decided: 24, undecided: 0, sum: 24 },
+              { need: "need-b", value: 1, decided: 24, undecided: 0, sum: 24 },
+            ],
+          },
+          recommended: {
+            value: 1, range: { low: 1, high: 1 }, decided: 24, undecided: 0,
+            ifUndecidedHigh: 1, ifUndecidedLow: 1, missing: [], byCity: [],
+            byNeed: [{ need: "need-a", value: 1, decided: 24, undecided: 0, sum: 24 }],
+          },
+        },
+        brandRecommended: metric(24, 24),
+      })],
+      overall: { brandInclusion: metric(48, 48), includedTargets: ["openai-web-search"] },
+    }))
+
+    expect(screen.getAllByText(/Recommended: score not available, some questions have no decided answer yet/).length).toBeGreaterThan(0)
+    expect(screen.queryByText("100")).not.toBeInTheDocument()
+    expect(screen.queryByText(/range 100 to 100/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Simulated range 100 to 100/)).not.toBeInTheDocument()
+  })
+
   it("says recommended is not measured when the judge is off", () => {
     renderReport(payload({
       targets: [target("openai-web-search", { brandIndex: { named: index(0.5, 12, 6) } })],

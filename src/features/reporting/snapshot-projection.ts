@@ -7,7 +7,6 @@ import { wilsonRange } from "@/server/measurement/analysis/scoring-metrics"
 import { projectCities } from "./city-projection"
 import {
   JUDGE_OFF_HELP,
-  NEED_WEIGHT_NOTE,
   NO_CLEAR_ANSWERS,
   OLD_SNAPSHOT_NO_INDEX,
   SCORE_UNAVAILABLE,
@@ -99,12 +98,21 @@ function namedFromIndex(index: IndexEstimate | undefined, fallback: Metric): Nam
   }
 }
 
+function recommendedNeedMissing(target: TargetMetrics): boolean {
+  const named = target.brandIndex?.named
+  const recommended = target.brandIndex?.recommended
+  if (!named || !recommended) return false
+  const decided = new Set(recommended.byNeed.filter((need) => need.decided > 0).map((need) => need.need))
+  return named.byNeed.some((need) => !decided.has(need.need))
+}
+
 function recommendedFromTarget(target: TargetMetrics): RecommendedSummary | null {
   const index = target.brandIndex?.recommended
   if (!index) return null
+  const unavailable = index.value === null || recommendedNeedMissing(target)
   return {
-    score: indexPercent(index.value),
-    range: index.value === null ? null : indexRangePercent(index.range),
+    score: unavailable ? null : indexPercent(index.value),
+    range: unavailable ? null : indexRangePercent(index.range),
     answers: index.decided,
     numerator: needSum(index),
     denominator: index.decided,
@@ -267,9 +275,8 @@ function describeAssistantRecommended(assistant: AssistantHeadline): string {
   if (recommended.denominator === 0) return `${assistant.label}: ${NO_CLEAR_ANSWERS}`
   const count = `Recommended in ${recommended.numerator} of ${recommended.denominator} answers`
   if (recommended.score === null) return `${assistant.label}: ${SCORE_UNAVAILABLE}. ${count}`
-  if (recommended.denominator < SMALL_COUNT) return `${assistant.label}: ${count}`
-  const range = recommended.range ? `; simulated range ${recommended.range.low} to ${recommended.range.high}` : ""
-  return `${assistant.label}: recommended score ${recommended.score}${range}. ${count}. ${NEED_WEIGHT_NOTE}`
+  if (recommended.denominator < SMALL_COUNT) return `${assistant.label}: recommended count is shown beside this summary.`
+  return `${assistant.label}: recommended score, range and count are shown beside this summary.`
 }
 
 function describeScope(payload: ReportSnapshotPayload, assistants: AssistantHeadline[]): { takeaway: string; explanation: string; judgeHelp?: string } {
@@ -342,6 +349,9 @@ export function projectSnapshot(
     scopeLocked: true,
     recommendedMeasured,
     namedScore: namedHeadline(payload),
+    namedCount: payload.overall.brandInclusion.denominator > 0
+      ? { numerator: payload.overall.brandInclusion.numerator, denominator: payload.overall.brandInclusion.denominator }
+      : null,
     assistants,
     labelledAnswers: total > 0 ? { labelled, total } : null,
     rivalMeasure: "named",

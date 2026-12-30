@@ -4,18 +4,27 @@ import { RadialBar, RadialBarChart } from "recharts"
 
 import { BrandLogo } from "@/components/brand/brand-logo"
 import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
+import { SMALL_COUNT } from "@/features/reporting/headline-copy"
 import type { SurfaceSummary } from "@/features/reporting/types"
 import { surfaceLogos } from "@/lib/brand-assets"
 
 const colors = ["#635bff", "#13b8a6", "#f59e0b"]
 const chartConfig = { score: { label: "Visibility" } } satisfies ChartConfig
 
+function surfaceFigure(surface: SurfaceSummary): string {
+  const recommended = surface.recommended
+  if (!recommended || recommended.score === null) return "not available"
+  if (recommended.denominator < SMALL_COUNT) return `${recommended.numerator} of ${recommended.denominator}`
+  return String(recommended.score)
+}
+
 export function SurfaceRadialChart({ surfaces }: { surfaces: SurfaceSummary[] }) {
-  const available = surfaces
-    .filter((surface) => surface.availability === "available" && surface.recommended)
+  const measured = surfaces.filter((surface) => surface.availability === "available" && surface.recommended)
+  const available = measured
+    .filter((surface) => surface.recommended!.score !== null && surface.recommended!.denominator >= SMALL_COUNT)
     .map((surface, index) => ({ ...surface, score: surface.recommended!.score, fill: colors[index % colors.length] }))
   const unavailable = surfaces.filter((surface) => surface.availability === "unavailable" || !surface.recommended)
-  const summary = `AI surface comparison: ${available.map((surface) => `${surface.label} recommended ${surface.score}`).join(", ")}`
+  const summary = `AI surface comparison: ${measured.map((surface) => `${surface.label} recommended ${surfaceFigure(surface)}`).join(", ")}`
 
   return (
     <section className="min-w-0 rounded-2xl border bg-card p-5 shadow-[0_14px_40px_-32px_rgba(79,70,229,0.5)]">
@@ -42,12 +51,12 @@ export function SurfaceRadialChart({ surfaces }: { surfaces: SurfaceSummary[] })
         </div>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3">
-        {available.map((surface) => (
+        {measured.map((surface) => (
           <div className="flex items-center gap-2 rounded-xl bg-muted/55 p-2.5" key={surface.id}>
             <BrandLogo name={surface.label} src={surfaceLogos[surface.id]} />
             <div className="min-w-0">
               <p className="truncate text-xs text-muted-foreground">{surface.label}</p>
-              <p className="font-semibold tabular-nums">{surface.score}</p>
+              <p className="font-semibold tabular-nums">{surfaceFigure(surface)}</p>
             </div>
           </div>
         ))}

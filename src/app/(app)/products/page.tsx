@@ -11,6 +11,7 @@ export default async function ProductsPage() {
   const identity = await requireViewer("/products")
   let brandName: string | null = null
   let namedScore: number | null = null
+  let namedCount: { numerator: number; denominator: number } | null = null
   let sample = false
   if (identity) {
     try {
@@ -18,6 +19,7 @@ export default async function ProductsPage() {
       brandName = settings?.study?.brandName ?? null
       const report = await getVisibilityReport(defaultReportFilters, identity)
       namedScore = report?.namedScore ?? null
+      namedCount = report?.namedCount ?? null
     } catch {
       brandName = null
     }
@@ -25,6 +27,7 @@ export default async function ProductsPage() {
     const report = await getVisibilityReport(defaultReportFilters, identity)
     brandName = report?.brandName ?? null
     namedScore = report?.namedScore ?? null
+    namedCount = report?.namedCount ?? null
     sample = Boolean(report?.sample)
   }
   return (
@@ -35,7 +38,7 @@ export default async function ProductsPage() {
           <p className="mt-2 text-sm text-muted-foreground">Track individual product visibility beneath your parent brand.</p>
         </div>
       </div>
-      <ProductList brandName={brandName} namedScore={namedScore} plan="starter" products={[]} sample={sample} />
+      <ProductList brandName={brandName} namedScore={namedScore} namedCount={namedCount} plan="starter" products={[]} sample={sample} />
     </div>
   )
 }

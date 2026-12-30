@@ -2,6 +2,10 @@
 
 The measurement loop, the codebook judge, the quickstart, and the collectors below are in the repository. These are the next pieces, not commitments with dates.
 
+## Known limit: score ranges of 0 to 0 and 100 to 100
+
+A recommended score of 0 or 100 can still show a simulated range of 0 to 0 or 100 to 100. That width is left as it is for now.
+
 ## Known limit: two processes resuming the same quickstart run
 
 Two CLI processes can resume the same run at once. Each can repeat paid collection, and the last save replaces the stored answers. Do not start a second resume of a run that is already running.

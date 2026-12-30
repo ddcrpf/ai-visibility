@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card3D, Card3DItem } from "@/components/velora/3d-card"
 import { WavyBackground } from "@/components/velora/wavy-background"
-import type { VisibilityReport } from "@/features/reporting/types"
+import { NO_CLEAR_ANSWERS, SMALL_COUNT, recommendedIn } from "@/features/reporting/headline-copy"
+import type { RecommendedSummary, VisibilityReport } from "@/features/reporting/types"
 
 export function VeloraVisibilityHero({ report }: { report: VisibilityReport }) {
   return (
@@ -71,16 +72,42 @@ export function VeloraVisibilityHero({ report }: { report: VisibilityReport }) {
               <ScoreGauge score={report.recommendedMeasured ? report.score : null} />
             </Card3DItem>
             <Card3DItem depth={26}>
-              <p className="text-center text-xs leading-5 text-muted-foreground">
-                {report.recommendedMeasured
-                  ? "Need-weighted recommended score for one assistant. Several assistants are not blended."
-                  : "Recommended: not measured yet."}
-              </p>
+              <HeroRecommended report={report} />
             </Card3DItem>
           </div>
         </Card3D>
       </div>
     </section>
+  )
+}
+
+function HeroRecommended({ report }: { report: VisibilityReport }) {
+  const published = report.assistants.filter((assistant) => assistant.status === "published")
+  const recommended = published.length === 1 ? published[0].recommended : null
+  return (
+    <div className="text-center text-xs leading-5 text-muted-foreground">
+      {!report.recommendedMeasured || !recommended ? (
+        <p>Recommended: not measured yet.</p>
+      ) : (
+        <HeroRecommendedFigures recommended={recommended} />
+      )}
+    </div>
+  )
+}
+
+function HeroRecommendedFigures({ recommended }: { recommended: RecommendedSummary }) {
+  const showScore = recommended.score !== null && recommended.denominator >= SMALL_COUNT
+  return (
+    <>
+      {recommended.denominator === 0 ? (
+        <p>{NO_CLEAR_ANSWERS}</p>
+      ) : recommended.score === null ? (
+        <p>not available</p>
+      ) : null}
+      {recommended.denominator > 0 && <p>{recommendedIn(recommended.numerator, recommended.denominator)}</p>}
+      {showScore && recommended.range && <p>Simulated range {recommended.range.low} to {recommended.range.high}</p>}
+      <p>Need-weighted recommended score for one assistant. Several assistants are not blended.</p>
+    </>
   )
 }
 

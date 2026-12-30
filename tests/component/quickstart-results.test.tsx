@@ -92,6 +92,21 @@ describe("quickstart results page", () => {
     expect(screen.getByRole("row", { name: /Mumbai/ })).toHaveTextContent("1 of 1")
   })
 
+  it("repeats the unclear note on a desktop city row that mixes clear and unclear answers", () => {
+    render(<QuickstartResults databaseConfigured run={{
+      ...dryRun,
+      answers: [
+        { ...dryRun.answers[0], city: "delhi", named: true, recommended: "yes" },
+        {
+          ...dryRun.answers[0], city: "delhi", question: "Which sunscreen in Delhi?",
+          answerText: "The answer is unclear.", named: true, recommended: "unclear",
+        },
+      ],
+    }} />)
+
+    expect(screen.getByRole("row", { name: /Delhi/ })).toHaveTextContent("1 labelled answer was unclear and left out of the count")
+  })
+
   it("says named is not measured when the judge was off", () => {
     render(<QuickstartResults databaseConfigured run={{
       ...dryRun,

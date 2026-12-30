@@ -3,6 +3,7 @@ import { NO_ANSWER_SHOWN } from "../contracts"
 import { cityMean, scoreCities, type CityMetrics } from "./city-scoring"
 import { EXTRACTION_VERSION, type EntitySpec } from "./entities"
 import { groupByIntent, type IntentGroup } from "./intent-breakdown"
+import { wordingsMissingDecidedLabels } from "./missing-labels"
 import { estimateIndex, type IndexEstimate } from "./need-index"
 import { LABELS_VERSION } from "./recommendation-judge"
 import { POSITIONING_VERSION, describePositioning, type PositioningEntry } from "./positioning"
@@ -157,31 +158,29 @@ function brandIndex(discovery: AnalyzedObservation[], input: ScoreRunInput): Pic
   return { brandIndex: { named, recommended: withholdUnlabelledNeeds(estimateIndex(labelled.map((observation) => ({ ...cell(observation), score: outcome(observation) }))), discovery, needOf, input.brand.id) } }
 }
 
-/** A city and need that was asked but never labelled has no decided answer, so the score stays unavailable. */
+/** A city and question wording that was asked but never labelled has no decided answer, so the score stays unavailable. */
 function withholdUnlabelledNeeds(
   recommended: IndexEstimate,
   discovery: AnalyzedObservation[],
   needOf: Map<string, string | undefined>,
   brandId: string,
 ): IndexEstimate {
-  const decidedCells = new Set<string>()
-  for (const observation of discovery) {
-    if (observation.input.recommended === undefined || observation.input.unclear?.includes(brandId)) continue
-    const need = needOf.get(observation.input.questionId) ?? observation.input.questionId
-    decidedCells.add(`${observation.input.city ?? "all"}/${need}`)
-  }
+  const missingWordings = wordingsMissingDecidedLabels(discovery.map((observation) => ({
+    city: observation.input.city,
+    wording: observation.input.questionId,
+    decided: observation.input.recommended !== undefined && !observation.input.unclear?.includes(brandId),
+  })))
+  if (missingWordings.length === 0) return recommended
   const missing = [...recommended.missing]
   const byNeed = [...recommended.byNeed]
-  for (const observation of discovery) {
-    const need = needOf.get(observation.input.questionId) ?? observation.input.questionId
-    const key = `${observation.input.city ?? "all"}/${need}`
-    if (decidedCells.has(key)) continue
+  for (const key of missingWordings) {
     if (!missing.includes(key)) missing.push(key)
+    const wording = key.slice(key.indexOf("/") + 1)
+    const need = needOf.get(wording) ?? wording
     if (!byNeed.some((entry) => entry.need === need)) {
       byNeed.push({ need, value: null, decided: 0, undecided: 0, sum: 0 })
     }
   }
-  if (missing.length === recommended.missing.length && byNeed.length === recommended.byNeed.length) return recommended
   return {
     ...recommended,
     value: null,

@@ -124,7 +124,10 @@ function RunView({ run }: { run: QuickstartRunView }) {
                 <td className="py-2 pr-3">{row.collectorId}</td>
                 <td className="py-2 pr-3">{row.answers}</td>
                 <td className="py-2 pr-3">{cityNamed(row.labelled, row.named)}</td>
-                <td className="py-2 pr-3">{cityRecommended(row.labelled, row.recommended, row.recommendedDecided)}</td>
+                <td className="py-2 pr-3">
+                  {cityRecommended(row.labelled, row.recommended, row.recommendedDecided)}
+                  {row.unclear > 0 && row.recommendedDecided > 0 ? ` ${coverageSentence(0, row.unclear)}` : ""}
+                </td>
                 <td className="py-2">{row.failed}</td>
               </tr>
             ))}

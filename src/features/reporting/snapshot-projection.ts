@@ -2,6 +2,7 @@ import type { IndexEstimate } from "@/server/measurement/analysis/need-index"
 import type { Metric, ReportSnapshotPayload, TargetMetrics } from "@/server/measurement/analysis/scoring"
 
 import { cityMean } from "@/server/measurement/analysis/city-scoring"
+import { wordingsMissingDecidedLabels } from "@/server/measurement/analysis/missing-labels"
 import { wilsonRange } from "@/server/measurement/analysis/scoring-metrics"
 
 import { projectCities } from "./city-projection"
@@ -105,20 +106,14 @@ function recommendedNeedMissing(target: TargetMetrics, evidence: ReportSnapshotP
   if (recommended.missing.length > 0) return true
   const decidedNeeds = new Set(recommended.byNeed.filter((need) => need.decided > 0).map((need) => need.need))
   if (named.byNeed.some((need) => !decidedNeeds.has(need.need))) return true
-  const cells = new Map<string, { answers: number; labelled: number; questionId: string }>()
-  const labelledQuestions = new Set<string>()
-  for (const entry of evidence) {
-    if (entry.targetKey !== target.targetKey) continue
-    const key = `${entry.city ?? "all"}/${entry.questionId}`
-    const cell = cells.get(key) ?? { answers: 0, labelled: 0, questionId: entry.questionId }
-    cell.answers += 1
-    if (entry.recommended !== undefined) {
-      cell.labelled += 1
-      labelledQuestions.add(entry.questionId)
-    }
-    cells.set(key, cell)
-  }
-  return [...cells.values()].some((cell) => cell.answers > 0 && cell.labelled === 0 && labelledQuestions.has(cell.questionId))
+  const labelledQuestions = new Set(
+    evidence.filter((entry) => entry.targetKey === target.targetKey && entry.recommended !== undefined).map((entry) => entry.questionId),
+  )
+  return wordingsMissingDecidedLabels(
+    evidence
+      .filter((entry) => entry.targetKey === target.targetKey && labelledQuestions.has(entry.questionId))
+      .map((entry) => ({ city: entry.city, wording: entry.questionId, decided: entry.recommended !== undefined })),
+  ).length > 0
 }
 
 function recommendedFromTarget(target: TargetMetrics, evidence: ReportSnapshotPayload["evidence"] = []): RecommendedSummary | null {
@@ -290,8 +285,8 @@ function describeAssistantRecommended(assistant: AssistantHeadline): string {
   if (recommended.denominator === 0) return `${assistant.label}: ${NO_CLEAR_ANSWERS}`
   const count = `Recommended in ${recommended.numerator} of ${recommended.denominator} answers`
   if (recommended.score === null) return `${assistant.label}: ${SCORE_UNAVAILABLE}. ${count}`
-  if (recommended.denominator < SMALL_COUNT) return `${assistant.label}: recommended count is shown beside this summary.`
-  return `${assistant.label}: recommended score, range and count are shown beside this summary.`
+  if (recommended.denominator < SMALL_COUNT) return `${assistant.label}: recommended count for this assistant.`
+  return `${assistant.label}: recommended score, range and count for this assistant.`
 }
 
 function describeScope(payload: ReportSnapshotPayload, assistants: AssistantHeadline[]): { takeaway: string; explanation: string; judgeHelp?: string } {

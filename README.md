@@ -58,6 +58,8 @@ The measurement dashboard is `npm run dev`. Its headline is the need-weighted re
 
 Repeats spread over three days, question shuffling, city variants beyond naming the city in the question, and fix tickets that reopen on regression are not in this repository.
 
+The shared-answers prototype is `npm run commons` after local Postgres is up. See [`docs/commons.md`](docs/commons.md).
+
 ## What a run stores
 
 One row per question, collector, and city:

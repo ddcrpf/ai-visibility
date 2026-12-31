@@ -16,18 +16,15 @@ function project(
   }
 }
 
-export function projectCity(lon: number, lat: number, kind: "world" | "india"): { x: number; y: number } {
-  const box = kind === "world"
-    ? { x: 0, y: 0, w: 960, h: 480 }
-    : { x: 0, y: 0, w: 280, h: 320 }
-  const view = kind === "world"
-    ? { west: -180, south: -90, east: 180, north: 90 }
-    : { west: 67, south: 6, east: 90, north: 36 }
+export type MapViewKind = "world" | "india" | "region"
+
+export function projectCity(lon: number, lat: number, kind: MapViewKind): { x: number; y: number } {
+  const { box, view } = landView(kind)
   return project(lon, lat, box, view)
 }
 
-export function landView(kind: "world" | "india") {
-  return kind === "world"
-    ? { box: { x: 0, y: 0, w: 960, h: 480 }, view: { west: -180, south: -90, east: 180, north: 90 } }
-    : { box: { x: 0, y: 0, w: 280, h: 320 }, view: { west: 67, south: 6, east: 90, north: 36 } }
+export function landView(kind: MapViewKind) {
+  if (kind === "world") return { box: { x: 0, y: 0, w: 960, h: 480 }, view: { west: -180, south: -90, east: 180, north: 90 } }
+  if (kind === "region") return { box: { x: 0, y: 0, w: 960, h: 560 }, view: { west: 60, south: 4, east: 98, north: 38 } }
+  return { box: { x: 0, y: 0, w: 280, h: 320 }, view: { west: 67, south: 6, east: 90, north: 36 } }
 }

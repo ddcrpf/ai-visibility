@@ -42,13 +42,13 @@ type Comparison = {
 
 const STEPS = ["Copy", "Paste", "Place", "Brands", "Review"] as const
 
-export function ContributeFlow({ question, sampleAnswer }: { question: Question; sampleAnswer: string | null }) {
+export function ContributeFlow({ question, sampleAnswer, initialCity = null }: { question: Question; sampleAnswer: string | null; initialCity?: CityHit | null }) {
   const [step, setStep] = useState(0)
   const [answer, setAnswer] = useState("")
   const [assistant, setAssistant] = useState<"chatgpt" | "claude" | "gemini" | "">("")
-  const [cityQuery, setCityQuery] = useState("")
+  const [cityQuery, setCityQuery] = useState(initialCity?.label ?? "")
   const [hits, setHits] = useState<CityHit[]>([])
-  const [city, setCity] = useState<CityHit | null>(null)
+  const [city, setCity] = useState<CityHit | null>(initialCity)
   const [candidates, setCandidates] = useState<Candidate[]>([])
   const [recommended, setRecommended] = useState<string[]>([])
   const [topPick, setTopPick] = useState<string | null>(null)

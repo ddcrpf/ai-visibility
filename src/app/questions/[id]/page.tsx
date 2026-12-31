@@ -5,12 +5,14 @@ import { notFound } from "next/navigation"
 import { CommonsFrame } from "@/components/commons/commons-frame"
 import { ContributeFlow } from "@/components/commons/contribute-flow"
 import { questionById } from "@/server/commons/catalog"
+import { cityHitById } from "@/server/commons/city-search"
 import { commonsEnabled } from "@/server/commons/flag"
 
 export const dynamic = "force-dynamic"
 
-export default async function QuestionPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function QuestionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ city?: string }> }) {
   const { id } = await params
+  const { city } = await searchParams
   if (!commonsEnabled()) notFound()
   const question = questionById(id)
   if (!question) notFound()
@@ -23,6 +25,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
       <ContributeFlow
         question={{ id: question.id, text: question.text, kind: question.kind, example: question.example }}
         sampleAnswer={question.example ? samples[question.id] ?? null : null}
+        initialCity={city ? cityHitById(city) : null}
       />
     </CommonsFrame>
   )

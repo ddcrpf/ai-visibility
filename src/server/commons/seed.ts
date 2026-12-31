@@ -89,6 +89,9 @@ export function exampleSeedRows(): StoredAnswer[] {
     "2988507": 14,
   }
   const sunscreenLead: Record<string, string> = {
+    "1277333": "Harbor",
+    "1269843": "Lumen",
+    "1264527": "Northstar",
     "2643743": "Harbor",
     "5128581": "Lumen",
   }
@@ -153,7 +156,7 @@ export function exampleSeedRows(): StoredAnswer[] {
     const tops = cafeTopsByCity[cityId] ?? cafeTopsExtra[cityId] ?? ["Kettle and Fig"]
     for (let i = 0; i < count; i += 1) {
       const assistant = ASSISTANTS[i % 3]!
-      const top = cityId === "1273294" || cityId === "2988507"
+      const top = cityId === "1273294"
         ? tops[i % 2]!
         : i < Math.ceil(count * 0.6) ? tops[0]! : tops[i % tops.length]!
       n += 1

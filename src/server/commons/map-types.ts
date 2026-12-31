@@ -14,14 +14,17 @@ export type MapDot = {
   kind: MapDotKind
   hollow: boolean
   color: string
+  color2: string | null
   colorName: string
   pickLabel: string | null
   caption: string
+  invite: string | null
 }
 
 export type MapLegendItem = {
   name: string
   color: string
+  color2: string | null
   hollow: boolean
 }
 

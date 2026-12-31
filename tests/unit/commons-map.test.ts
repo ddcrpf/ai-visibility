@@ -71,7 +71,8 @@ describe("map dot state", () => {
     expect(state.kind).toBe("few")
     expect(state.hollow).toBe(true)
     expect(state.pickLabel).toBeNull()
-    expect(state.caption).toBe("6")
+    expect(state.caption).toBe("6 answers, 4 more to show a pick")
+    expect(state.invite).toBe("6 answers, 4 more to show a pick")
     expect(state.colorName).toBe("Under 10 answers")
   })
 
@@ -119,10 +120,26 @@ describe("map dot state", () => {
     })
     const state = mapDotState(summary)
     expect(state.kind).toBe("tie")
-    expect(state.colorName).toBe("Tie")
+    expect(state.colorName).toBe("Two-way tie")
     expect(state.pickLabel).toBe("Harbor and Lumen")
-    expect(state.color).not.toBe("#e24b2a")
-    expect(state.color).not.toBe("#2a6fdb")
+    expect(state.caption).toBe("Harbor and Lumen tied")
+    expect(state.caption).not.toMatch(/top pick/i)
+    expect(state.color2).toBeTruthy()
+  })
+
+  it("keeps a three-way tie neutral", () => {
+    const summary = summarizeCity(cityRows(12, ["Harbor", "Lumen", "Northstar"]), {
+      evidenceType: "example",
+      questionId: "example-oily-sunscreen",
+      questionKind: "same-wording",
+      cityId: "1275339",
+      cityName: "Mumbai",
+    })
+    const state = mapDotState(summary)
+    expect(state.kind).toBe("tie")
+    expect(state.colorName).toBe("Tie")
+    expect(state.color2).toBeNull()
+    expect(state.caption).not.toMatch(/top pick/i)
   })
 })
 
@@ -225,6 +242,17 @@ describe("map counts and privacy", () => {
     expect(londonPick).toBeTruthy()
     expect(yorkPick).toBeTruthy()
     expect(new Set([mumbaiPick, londonPick, yorkPick]).size).toBe(3)
+  })
+
+  it("keeps under-10 cities out of the download", async () => {
+    const { exportRows } = await import("@/server/commons/export")
+    const seed = exampleSeedRows().filter((row) => row.questionId === "example-oily-sunscreen")
+    const exported = exportRows(seed, "example")
+    const hidden = ["Ahmedabad", "Pune", "Kolkata", "Tokyo"]
+    for (const city of hidden) {
+      expect(exported.some((row) => row.city === city)).toBe(false)
+    }
+    expect(exported.some((row) => row.city === "Mumbai")).toBe(true)
   })
 
   it("defaults the map question to the same-wording sunscreen example", async () => {

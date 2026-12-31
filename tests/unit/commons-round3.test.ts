@@ -277,8 +277,26 @@ describe("stack card", () => {
     expect(svg).toContain("Northstar")
     expect(svg).toContain("my pick")
     expect(svg).toContain("data-zero-strip=\"true\"")
+    expect(svg).toMatch(/>0%</)
     expect(stackBlocks(mine, [mine, ...others], "portrait").some((block) => block.mine)).toBe(false)
     expect(stackBlocks(mine, [mine, ...others], "portrait").reduce((sum, block) => sum + block.count, 0)).toBe(40)
+  })
+
+  it("keeps a count of 0 on the nobody-matched strip under 30 others", () => {
+    const others = Array.from({ length: 17 }, (_, index) => volunteer({ id: `harbor-count-${index}` }))
+    const mine = volunteer({
+      id: "northstar-count",
+      assistant: "claude",
+      labels: {
+        labelsVersion: SUBMITTER_LABELS_VERSION,
+        labelledBy: "submitter",
+        brands: [{ id: "northstar", name: "Northstar", known: true, recommended: "yes", topPick: true }],
+      },
+    })
+    const svg = cardSvg(mine, [mine, ...others], "portrait")
+    expect(svg).toContain("data-zero-strip=\"true\"")
+    expect(svg).toMatch(/>0</)
+    expect(svg).not.toMatch(/>0%</)
   })
 
   it("groups leftover reviewed brands as Everything else and keeps special groups separate", () => {

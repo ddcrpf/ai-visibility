@@ -45,27 +45,34 @@ export function brandColor(name: string): string {
 export function mapDotState(
   summary: GroupSummary,
   questionKind: QuestionSpec["kind"] = "same-wording",
-): Pick<MapDot, "kind" | "hollow" | "color" | "colorName" | "pickLabel" | "caption"> {
+): Pick<MapDot, "kind" | "hollow" | "color" | "color2" | "colorName" | "pickLabel" | "caption" | "invite"> {
   const band = sampleBand(summary.answerCount)
   if (band === "hidden") {
+    const need = Math.max(0, 10 - summary.answerCount)
+    const invite = `${summary.answerCount} answers, ${need} more to show a pick`
     return {
       kind: "few",
       hollow: true,
       color: MAP_HOLLOW,
+      color2: null,
       colorName: "Under 10 answers",
       pickLabel: null,
-      caption: String(summary.answerCount),
+      caption: invite,
+      invite,
     }
   }
   if (summary.tiedNames.length > 1) {
     const names = joinNames(summary.tiedNames)
+    const twoWay = summary.tiedNames.length === 2 && questionKind !== "city-named"
     return {
       kind: "tie",
       hollow: false,
-      color: MAP_NEUTRAL,
-      colorName: "Tie",
+      color: twoWay ? brandColor(summary.tiedNames[0]!) : MAP_NEUTRAL,
+      color2: twoWay ? brandColor(summary.tiedNames[1]!) : null,
+      colorName: twoWay ? "Two-way tie" : "Tie",
       pickLabel: names,
       caption: `${names} tied`,
+      invite: null,
     }
   }
   if (summary.specialLead || !summary.leadingTopPick) {
@@ -74,9 +81,11 @@ export function mapDotState(
       kind: "neutral",
       hollow: false,
       color: MAP_NEUTRAL,
+      color2: null,
       colorName: label === OTHER_NAMES ? OTHER_NAMES : label,
       pickLabel: label,
       caption: label,
+      invite: null,
     }
   }
   const leading = summary.topPicks.find((pick) => pick.name === summary.leadingTopPick)
@@ -90,18 +99,22 @@ export function mapDotState(
       kind: band === "percent" ? "percent" : "counts",
       hollow: false,
       color: MAP_CITY_PICK,
+      color2: null,
       colorName: "City pick",
       pickLabel: pick,
       caption,
+      invite: null,
     }
   }
   return {
     kind: band === "percent" ? "percent" : "counts",
     hollow: false,
     color: brandColor(pick),
+    color2: null,
     colorName: pick,
     pickLabel: pick,
     caption,
+    invite: null,
   }
 }
 
@@ -112,7 +125,7 @@ export function cityResultCopy(summary: GroupSummary, questionKind: QuestionSpec
       headline: `${summary.answerCount} answers from ${city} so far. 10 are needed before a split is shown.`,
       note: questionKind === "city-named"
         ? `${city} stays on its own. City-named questions are not compared with other cities.`
-        : `This is ${city} only.`,
+        : `Compared with answers shared from ${city}.`,
     }
   }
   if (summary.tiedNames.length > 1) {
@@ -120,7 +133,7 @@ export function cityResultCopy(summary: GroupSummary, questionKind: QuestionSpec
       headline: `${joinNames(summary.tiedNames)} tied in ${city}.`,
       note: questionKind === "city-named"
         ? `This is ${city}'s own result. City-named questions are not ranked against other cities.`
-        : `This is ${city} only.`,
+        : `Compared with answers shared from ${city}.`,
     }
   }
   if (summary.specialLead) {
@@ -128,14 +141,14 @@ export function cityResultCopy(summary: GroupSummary, questionKind: QuestionSpec
       headline: `${summary.specialLead} was the most common result in ${city}.`,
       note: questionKind === "city-named"
         ? `This is ${city}'s own result. City-named questions are not ranked against other cities.`
-        : `This is ${city} only.`,
+        : `Compared with answers shared from ${city}.`,
     }
   }
   const leading = summary.topPicks.find((pick) => pick.name === summary.leadingTopPick)
   if (!leading || !summary.leadingTopPick) {
     return {
       headline: `${city} has no reviewed top pick yet.`,
-      note: `This is ${city} only.`,
+      note: `Compared with answers shared from ${city}.`,
     }
   }
   if (summary.band === "counts") {
@@ -143,7 +156,7 @@ export function cityResultCopy(summary: GroupSummary, questionKind: QuestionSpec
       headline: `${leading.count} of ${summary.answerCount} in ${city} picked ${summary.leadingTopPick}.`,
       note: questionKind === "city-named"
         ? `Agreement in ${city}: ${leading.count} of ${summary.answerCount}. This is ${city}'s own pick. City-named questions are not ranked against other cities.`
-        : `This is ${city} only. Counts only, because there are fewer than 30 answers.`,
+        : `Compared with answers shared from ${city}. Counts only, because there are fewer than 30 answers.`,
     }
   }
   const pct = formatSharePercent(leading.count, summary.answerCount)
@@ -151,7 +164,7 @@ export function cityResultCopy(summary: GroupSummary, questionKind: QuestionSpec
     headline: `${pct} of ${summary.answerCount} in ${city} picked ${summary.leadingTopPick}.`,
     note: questionKind === "city-named"
       ? `Agreement in ${city}: ${pct} of ${summary.answerCount}. This is ${city}'s own pick. City-named questions are not ranked against other cities.`
-      : `This is ${city} only.`,
+      : `Compared with answers shared from ${city}.`,
   }
 }
 
@@ -205,7 +218,7 @@ export function buildMapPayload(input: {
       summary,
       assistantLines: summary.assistantSplit.map((item) => assistantSplitLine(item)),
     }
-    legend.set(state.colorName, { name: state.colorName, color: state.color, hollow: state.hollow })
+    legend.set(state.colorName, { name: state.colorName, color: state.color, color2: state.color2, hollow: state.hollow })
   }
 
   cities.sort((a, b) => a.cityName.localeCompare(b.cityName))
@@ -238,18 +251,18 @@ type LandFile = {
   features: { geometry: { type: string; coordinates: unknown } }[]
 }
 
-function projectPoint(lon: number, lat: number, kind: "world" | "india"): string {
+function projectPoint(lon: number, lat: number, kind: "world" | "india" | "region"): string {
   const { box, view } = landView(kind)
   const x = box.x + ((lon - view.west) / (view.east - view.west)) * box.w
   const y = box.y + ((view.north - lat) / (view.north - view.south)) * box.h
   return `${x.toFixed(1)},${y.toFixed(1)}`
 }
 
-function ringPath(ring: number[][], kind: "world" | "india"): string {
+function ringPath(ring: number[][], kind: "world" | "india" | "region"): string {
   return ring.map((point, index) => `${index === 0 ? "M" : "L"}${projectPoint(point[0]!, point[1]!, kind)}`).join("") + "Z"
 }
 
-function geometryPath(geometry: { type: string; coordinates: unknown }, kind: "world" | "india"): string {
+function geometryPath(geometry: { type: string; coordinates: unknown }, kind: "world" | "india" | "region"): string {
   if (geometry.type === "Polygon") {
     return (geometry.coordinates as number[][][]).map((ring) => ringPath(ring, kind)).join("")
   }
@@ -266,7 +279,7 @@ function loadLand(): LandFile {
   return landCache
 }
 
-export function landPaths(kind: "world" | "india"): string[] {
+export function landPaths(kind: "world" | "india" | "region"): string[] {
   return loadLand().features.map((feature) => geometryPath(feature.geometry, kind)).filter(Boolean)
 }
 

@@ -236,7 +236,8 @@ function drawStack(row: PublicAnswer, allRows: readonly PublicAnswer[], size: Ca
       const mark = SPECIAL.has(outcome) ? "my result" : "my pick"
       const stripLabel = `${outcome} · ${mark}`
       const stripSize = fitSize(stripLabel, w - 80, land ? 22 : 28, 16)
-      return `<rect data-zero-strip="true" x="${x + 8}" y="${y}" width="${w - 16}" height="${land ? 52 : 56}" fill="none" stroke="${HOT}" stroke-width="4"/>${text(x + 28, y + (land ? 34 : 38), stripLabel, stripSize, INK, { w: 700 })}${text(x + w - 28, y + (land ? 34 : 38), "0", land ? 22 : 28, INK, { w: 700, a: "end" })}`
+      const zeroValue = comparison.group.band === "percent" ? "0%" : "0"
+      return `<rect data-zero-strip="true" x="${x + 8}" y="${y}" width="${w - 16}" height="${land ? 52 : 56}" fill="none" stroke="${HOT}" stroke-width="4"/>${text(x + 28, y + (land ? 34 : 38), stripLabel, stripSize, INK, { w: 700 })}${text(x + w - 28, y + (land ? 34 : 38), zeroValue, land ? 22 : 28, INK, { w: 700, a: "end" })}`
     })()
     : ""
   return `${drawn}${legend}${strip}`

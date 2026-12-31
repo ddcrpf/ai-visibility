@@ -25,6 +25,11 @@ function toHit(city: CityRecord): CityHit {
   }
 }
 
+export function cityHitById(id: string): CityHit | null {
+  const city = loadCitiesFile().cities.find((item) => item.id === id)
+  return city ? toHit(city) : null
+}
+
 /** Prefix and substring search. The browser never receives the full city list. */
 export function searchCities(query: string, limit = 8): CityHit[] {
   const needle = fold(query.trim())

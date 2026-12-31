@@ -4,7 +4,10 @@ export type SurfaceStanding = {
   id: string
   label: string
   named: number | null
+  namedNumerator: number | null
+  namedDenominator: number | null
   recommended: number | null
+  recommendedNumerator: number | null
   labelledAnswers: number | null
   absent: number | null
 }
@@ -14,13 +17,16 @@ export type SurfaceStanding = {
  * Recommended uses labelled answers only, so it is not the remainder of the other two.
  */
 export function surfaceStanding(surface: SurfaceSummary): SurfaceStanding {
-  const named = surface.availability === "available" && surface.score !== null ? surface.score : null
+  const named = surface.availability === "available" ? surface.named ?? null : null
   return {
     id: surface.id,
-    label: surface.label,
-    named,
+    label: surface.fake ? `${surface.label} · fake` : surface.label,
+    named: named?.score ?? null,
+    namedNumerator: named?.numerator ?? null,
+    namedDenominator: named?.denominator ?? null,
     recommended: surface.recommended ? surface.recommended.score : null,
-    labelledAnswers: surface.recommended ? surface.recommended.answers : null,
-    absent: named === null ? null : Math.max(0, 100 - named),
+    recommendedNumerator: surface.recommended ? surface.recommended.numerator : null,
+    labelledAnswers: surface.recommended ? surface.recommended.denominator : null,
+    absent: named ? named.denominator - named.numerator : null,
   }
 }

@@ -54,9 +54,10 @@ describe("snapshot-backed report rendering", () => {
   it("renders the headline score and honest label", () => {
     render(<VisibilitySummary report={report} />)
 
-    expect(screen.getByText("60")).toBeVisible()
+    expect(screen.getByText("Recommended: not measured yet")).toBeVisible()
     expect(screen.getByText("API-backed estimate")).toBeVisible()
     expect(screen.queryByText(/calibrated/i)).not.toBeInTheDocument()
+    expect(screen.queryByText("60")).not.toBeInTheDocument()
   })
 
   it("shows an em dash instead of zero for unmeasured metrics", () => {
@@ -106,7 +107,7 @@ describe("snapshot-backed report rendering", () => {
     render(<VeloraOverview report={report} />)
 
     expect(screen.getByText("API-backed estimate")).toBeVisible()
-    expect(screen.getByRole("img", { name: "Overall visibility score: 60 out of 100" })).toBeVisible()
+    expect(screen.getByRole("img", { name: "Recommended score: not measured yet" })).toBeVisible()
   })
 
   it("links the empty state to onboarding and sign-in", () => {

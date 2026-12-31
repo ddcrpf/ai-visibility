@@ -141,6 +141,111 @@ describe("scoreRun", () => {
     expect(result.targets[0].competitorRecommended?.c1).toEqual({ numerator: 1, denominator: 3, value: 0.3333 })
   })
 
+  it("keeps the named index count equal to the raw named count when needs have different answer counts", () => {
+    const questions = [
+      { id: "need-a", text: "need a", intentId: "need-a", kind: "discovery" as const },
+      { id: "need-b", text: "need b", intentId: "need-b", kind: "discovery" as const },
+    ]
+    const observations = [
+      ...Array.from({ length: 20 }, (_, index) => ({ ...obs("a", "Acme"), questionId: "need-a", taskId: `a-${index}` })),
+      ...Array.from({ length: 4 }, (_, index) => ({ ...obs("a", "Globex"), questionId: "need-b", taskId: `b-${index}` })),
+    ]
+    const result = scoreRun({
+      plannedByTarget: { a: 24 }, failedByTarget: {}, unavailable: [], brand, competitors, questions, observations,
+    })
+    const named = result.targets[0].brandIndex?.named
+    const namedSum = named?.byNeed.reduce((sum, need) => sum + need.sum, 0)
+
+    expect(result.targets[0].brandInclusion).toEqual({ numerator: 20, denominator: 24, value: 0.8333 })
+    expect(named).toMatchObject({ value: 0.5, decided: 24 })
+    expect(namedSum).toBe(result.targets[0].brandInclusion.numerator)
+    expect(named?.decided).toBe(result.targets[0].brandInclusion.denominator)
+  })
+
+  it("withholds the recommended score when a need has answers but no labels", () => {
+    const questions = [
+      { id: "need-a", text: "need a", intentId: "need-a", kind: "discovery" as const },
+      { id: "need-b", text: "need b", intentId: "need-b", kind: "discovery" as const },
+    ]
+    const observations = [
+      ...Array.from({ length: 24 }, (_, index) => ({
+        ...obs("a", "Acme"), questionId: "need-a", taskId: `a-${index}`, recommended: ["brand"],
+      })),
+      ...Array.from({ length: 24 }, (_, index) => ({
+        ...obs("a", "Acme"), questionId: "need-b", taskId: `b-${index}`,
+      })),
+    ]
+    const result = scoreRun({
+      plannedByTarget: { a: 48 }, failedByTarget: {}, unavailable: [], brand, competitors, questions, observations,
+    })
+    const recommended = result.targets[0].brandIndex?.recommended
+
+    expect(result.targets[0].brandRecommended).toEqual({ numerator: 24, denominator: 24, value: 1 })
+    expect(recommended?.value).toBeNull()
+    expect(recommended?.range).toBeNull()
+    expect(recommended?.missing.some((item) => item.endsWith("/need-b"))).toBe(true)
+  })
+
+  it("withholds the recommended score when one city has no labels for one need", () => {
+    const questions = [
+      { id: "need-a", text: "need a", intentId: "need-a", kind: "discovery" as const },
+      { id: "need-b", text: "need b", intentId: "need-b", kind: "discovery" as const },
+    ]
+    const observations = [
+      { ...obs("a", "Acme"), questionId: "need-a", city: "mumbai", taskId: "mumbai-a", recommended: ["brand"] },
+      { ...obs("a", "Acme"), questionId: "need-b", city: "mumbai", taskId: "mumbai-b", recommended: ["brand"] },
+      { ...obs("a", "Acme"), questionId: "need-b", city: "delhi", taskId: "delhi-b" },
+    ]
+    const result = scoreRun({
+      plannedByTarget: { a: 3 }, failedByTarget: {}, unavailable: [], brand, competitors, questions,
+      cities: ["delhi", "mumbai"], observations,
+    })
+    const recommended = result.targets[0].brandIndex?.recommended
+
+    expect(recommended?.value).toBeNull()
+    expect(recommended?.range).toBeNull()
+    expect(recommended?.missing).toContain("delhi/need-b")
+  })
+
+  it("withholds the recommended score when one wording in a need has no labels in a city", () => {
+    const questions = [
+      { id: "q1", text: "wording one", intentId: "need-a", kind: "discovery" as const },
+      { id: "q2", text: "wording two", intentId: "need-a", kind: "discovery" as const },
+    ]
+    const observations = [
+      { ...obs("a", "Acme"), questionId: "q1", city: "mumbai", taskId: "mumbai-q1", recommended: ["brand"] },
+      { ...obs("a", "Acme"), questionId: "q2", city: "mumbai", taskId: "mumbai-q2", recommended: ["brand"] },
+      { ...obs("a", "Acme"), questionId: "q1", city: "delhi", taskId: "delhi-q1", recommended: ["brand"] },
+      { ...obs("a", "Acme"), questionId: "q2", city: "delhi", taskId: "delhi-q2" },
+    ]
+    const result = scoreRun({
+      plannedByTarget: { a: 4 }, failedByTarget: {}, unavailable: [], brand, competitors, questions,
+      cities: ["delhi", "mumbai"], observations,
+    })
+
+    expect(result.targets[0].brandIndex?.recommended?.value).toBeNull()
+    expect(result.targets[0].brandIndex?.recommended?.range).toBeNull()
+  })
+
+  it("still scores a fully labelled run with two wordings in one need", () => {
+    const questions = [
+      { id: "q1", text: "wording one", intentId: "need-a", kind: "discovery" as const },
+      { id: "q2", text: "wording two", intentId: "need-a", kind: "discovery" as const },
+    ]
+    const observations = [
+      { ...obs("a", "Acme"), questionId: "q1", city: "mumbai", taskId: "mumbai-q1", recommended: ["brand"] },
+      { ...obs("a", "Acme"), questionId: "q2", city: "mumbai", taskId: "mumbai-q2", recommended: ["brand"] },
+      { ...obs("a", "Acme"), questionId: "q1", city: "delhi", taskId: "delhi-q1", recommended: ["brand"] },
+      { ...obs("a", "Acme"), questionId: "q2", city: "delhi", taskId: "delhi-q2", recommended: ["brand"] },
+    ]
+    const result = scoreRun({
+      plannedByTarget: { a: 4 }, failedByTarget: {}, unavailable: [], brand, competitors, questions,
+      cities: ["delhi", "mumbai"], observations,
+    })
+
+    expect(result.targets[0].brandIndex?.recommended?.value).toBe(1)
+  })
+
   it("builds the brand's score need by need, so a need asked more often does not weigh more", () => {
     const asked = (questionId: string, text: string) => ({ ...obs("a", text), questionId, recommended: text.includes("Acme") ? ["brand"] : [] })
     const questions = ["q1", "q2", "q3"].map((id) => ({ id, text: id, intentId: id === "q3" ? "need-b" : "need-a", kind: "discovery" as const }))

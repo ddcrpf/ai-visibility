@@ -77,16 +77,16 @@ describe("How AI describes you", () => {
     expect(screen.getByText("Comparisons: leans to you in 1, to a competitor in 0, no clear verdict in 1.")).toBeVisible()
     const mumbai = screen.getByRole("region", { name: "Mumbai" })
     const answers = within(mumbai).getAllByRole("article")
-    expect(within(answers[0]).getByText("Claude")).toBeVisible()
+    expect(within(answers[0]).getByText("Anthropic API (web search) · estimate")).toBeVisible()
     expect(within(answers[0]).getByText("Leans to you")).toBeVisible()
     expect(within(answers[0]).getByText("Acme Pharmacy is the safer default")).toBeVisible()
     expect(within(answers[0]).getByRole("link", { name: "business-standard.com" })).toHaveAttribute(
       "href", "https://www.business-standard.com/article/acmepharma-pharmeasy",
     )
-    expect(within(answers[1]).getByText("ChatGPT")).toBeVisible()
+    expect(within(answers[1]).getByText("OpenAI API (web search) · estimate")).toBeVisible()
     expect(within(answers[1]).getByText("No clear verdict")).toBeVisible()
     expect(screen.getByText(/PharmEasy is stronger on discounts \(1\)/)).toBeVisible()
-    expect(screen.queryByText(/API|consumer/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/consumer sampling|internal stage|raw prompt/i)).not.toBeInTheDocument()
   })
 
   it("says when an answer never names the brand", () => {

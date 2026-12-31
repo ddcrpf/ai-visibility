@@ -42,7 +42,7 @@ export default async function DiagnosisPage() {
           </CardContent>
         </Card>
       )}
-      <FixesCard fixes={measurementFixes(report)} />
+      <FixesCard fixes={measurementFixes(report)} report={report} />
       <IntentOutcomes outcomes={report.outcomes} />
     </div>
   )

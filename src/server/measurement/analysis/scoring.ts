@@ -3,6 +3,7 @@ import { NO_ANSWER_SHOWN } from "../contracts"
 import { cityMean, scoreCities, type CityMetrics } from "./city-scoring"
 import { EXTRACTION_VERSION, type EntitySpec } from "./entities"
 import { groupByIntent, type IntentGroup } from "./intent-breakdown"
+import { wordingsMissingDecidedLabels } from "./missing-labels"
 import { estimateIndex, type IndexEstimate } from "./need-index"
 import { LABELS_VERSION } from "./recommendation-judge"
 import { POSITIONING_VERSION, describePositioning, type PositioningEntry } from "./positioning"
@@ -152,11 +153,42 @@ function brandIndex(discovery: AnalyzedObservation[], input: ScoreRunInput): Pic
   const labelled = discovery.filter((observation) => observation.input.recommended !== undefined)
   const outcome = ({ input: { recommended, unclear } }: AnalyzedObservation) =>
     (unclear?.includes(input.brand.id) ? null : recommended?.includes(input.brand.id) ? 1 : 0)
+  const named = estimateIndex(discovery.map((observation) => ({ ...cell(observation), score: observation.mentioned.includes(input.brand.id) ? 1 : 0 })))
+  if (labelled.length === 0) return { brandIndex: { named } }
+  return { brandIndex: { named, recommended: withholdUnlabelledNeeds(estimateIndex(labelled.map((observation) => ({ ...cell(observation), score: outcome(observation) }))), discovery, needOf, input.brand.id) } }
+}
+
+/** A city and question wording that was asked but never labelled has no decided answer, so the score stays unavailable. */
+function withholdUnlabelledNeeds(
+  recommended: IndexEstimate,
+  discovery: AnalyzedObservation[],
+  needOf: Map<string, string | undefined>,
+  brandId: string,
+): IndexEstimate {
+  const missingWordings = wordingsMissingDecidedLabels(discovery.map((observation) => ({
+    city: observation.input.city,
+    wording: observation.input.questionId,
+    decided: observation.input.recommended !== undefined && !observation.input.unclear?.includes(brandId),
+  })))
+  if (missingWordings.length === 0) return recommended
+  const missing = [...recommended.missing]
+  const byNeed = [...recommended.byNeed]
+  for (const key of missingWordings) {
+    if (!missing.includes(key)) missing.push(key)
+    const wording = key.slice(key.indexOf("/") + 1)
+    const need = needOf.get(wording) ?? wording
+    if (!byNeed.some((entry) => entry.need === need)) {
+      byNeed.push({ need, value: null, decided: 0, undecided: 0, sum: 0 })
+    }
+  }
   return {
-    brandIndex: {
-      named: estimateIndex(discovery.map((observation) => ({ ...cell(observation), score: observation.mentioned.includes(input.brand.id) ? 1 : 0 }))),
-      ...(labelled.length > 0 ? { recommended: estimateIndex(labelled.map((observation) => ({ ...cell(observation), score: outcome(observation) }))) } : {}),
-    },
+    ...recommended,
+    value: null,
+    range: null,
+    ifUndecidedHigh: null,
+    ifUndecidedLow: null,
+    missing,
+    byNeed,
   }
 }
 

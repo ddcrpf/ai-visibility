@@ -1,21 +1,18 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { absentIn, namedIn, recommendedIn, recommendedTableCount } from "@/features/reporting/headline-copy"
 import { surfaceStanding } from "@/features/reporting/recommendation-status"
 import type { SurfaceSummary } from "@/features/reporting/types"
 
-function percent(value: number | null): string {
-  return value === null ? "—" : `${value}%`
-}
-
 export function RecommendationStatus({ surfaces }: { surfaces: SurfaceSummary[] }) {
   const rows = surfaces.map(surfaceStanding)
-  const labelled = rows.some((row) => row.recommended !== null)
+  const labelled = rows.some((row) => row.recommendedNumerator !== null)
   return (
     <Card>
       <CardHeader>
         <CardTitle>Recommended, named, or absent</CardTitle>
         <CardDescription>
-          Named is the share of answers that mention you. Absent is the share that do not. Recommended is the share of labelled answers that tell the buyer to choose you, so it is not the remainder of the other two.
-          {labelled ? "" : " This report has no recommendation labels yet."}
+          Named is how many answers mention you. Absent is how many do not. Recommended is how many decided answers tell the buyer to choose you, so it is not the remainder of the other two.
+          {labelled ? "" : " Recommended: not measured yet."}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -23,9 +20,9 @@ export function RecommendationStatus({ surfaces }: { surfaces: SurfaceSummary[] 
           {rows.map((row) => (
             <li key={row.id} className="rounded-lg border p-3 text-sm">
               <p className="font-medium">{row.label}</p>
-              <p className="mt-1">Recommended: {row.recommended === null ? "Not labelled" : `${row.recommended}% of ${row.labelledAnswers} labelled`}</p>
-              <p>Named: {percent(row.named)}</p>
-              <p>Absent: {percent(row.absent)}</p>
+              <p className="mt-1">Recommended: {row.recommendedNumerator === null || row.labelledAnswers === null ? "Not labelled" : row.labelledAnswers === 0 ? recommendedTableCount(row.recommendedNumerator, row.labelledAnswers) : recommendedIn(row.recommendedNumerator, row.labelledAnswers).replace("Recommended in ", "")}</p>
+              <p>Named: {row.namedNumerator === null || row.namedDenominator === null ? "—" : namedIn(row.namedNumerator, row.namedDenominator).replace("Named in ", "")}</p>
+              <p>Absent: {row.namedNumerator === null || row.namedDenominator === null ? "—" : absentIn(row.namedNumerator, row.namedDenominator).replace("Absent in ", "")}</p>
             </li>
           ))}
         </ul>
@@ -43,10 +40,10 @@ export function RecommendationStatus({ surfaces }: { surfaces: SurfaceSummary[] 
               <tr key={row.id} className="border-b last:border-0">
                 <th className="py-3 pr-4 text-left font-medium">{row.label}</th>
                 <td className="py-3 pr-4 tabular-nums">
-                  {row.recommended === null ? "Not labelled" : `${row.recommended}% of ${row.labelledAnswers} labelled`}
+                  {row.recommendedNumerator === null || row.labelledAnswers === null ? "Not labelled" : recommendedTableCount(row.recommendedNumerator, row.labelledAnswers)}
                 </td>
-                <td className="py-3 pr-4 tabular-nums">{percent(row.named)}</td>
-                <td className="py-3 tabular-nums">{percent(row.absent)}</td>
+                <td className="py-3 pr-4 tabular-nums">{row.namedNumerator === null || row.namedDenominator === null ? "—" : `${row.namedNumerator} of ${row.namedDenominator}`}</td>
+                <td className="py-3 tabular-nums">{row.namedNumerator === null || row.namedDenominator === null ? "—" : `${row.namedDenominator - row.namedNumerator} of ${row.namedDenominator}`}</td>
               </tr>
             ))}
           </tbody>

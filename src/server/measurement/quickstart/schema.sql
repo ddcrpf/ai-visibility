@@ -10,6 +10,13 @@ create table if not exists quickstart_runs (
   created_at timestamptz not null default now()
 );
 
+alter table quickstart_runs add column if not exists brand_id text;
+alter table quickstart_runs add column if not exists brand_name text;
+alter table quickstart_runs add column if not exists updated_at timestamptz;
+update quickstart_runs set updated_at = created_at where updated_at is null;
+alter table quickstart_runs alter column updated_at set default now();
+alter table quickstart_runs alter column updated_at set not null;
+
 create table if not exists quickstart_results (
   id bigserial primary key,
   run_id text not null references quickstart_runs (id),

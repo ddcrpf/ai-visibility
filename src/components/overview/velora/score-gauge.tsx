@@ -11,7 +11,7 @@ const chartConfig = {
 
 export function ScoreGauge({ score }: { score: number | null }) {
   return (
-    <div aria-label={score === null ? "Overall visibility score: not available" : `Overall visibility score: ${score} out of 100`} className="relative mx-auto size-52" role="img">
+    <div aria-label={score === null ? "Recommended score: not measured yet" : `Recommended score: ${score} out of 100`} className="relative mx-auto size-52" role="img">
       <ChartContainer className="size-full" config={chartConfig}>
         <RadialBarChart data={[{ score: score ?? 0 }]} endAngle={-40} innerRadius={74} outerRadius={98} startAngle={220}>
           <PolarAngleAxis angleAxisId={0} domain={[0, 100]} tick={false} type="number" />

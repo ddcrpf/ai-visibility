@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card3D, Card3DItem } from "@/components/velora/3d-card"
 import { WavyBackground } from "@/components/velora/wavy-background"
-import type { VisibilityReport } from "@/features/reporting/types"
+import { NO_CLEAR_ANSWERS, SMALL_COUNT, recommendedIn } from "@/features/reporting/headline-copy"
+import type { RecommendedSummary, VisibilityReport } from "@/features/reporting/types"
 
 export function VeloraVisibilityHero({ report }: { report: VisibilityReport }) {
   return (
@@ -42,6 +43,7 @@ export function VeloraVisibilityHero({ report }: { report: VisibilityReport }) {
               kind={report.kind}
               questionCount={report.questionCount}
               scope={report.scope}
+              surfaces={report.surfaces}
             />
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -53,7 +55,7 @@ export function VeloraVisibilityHero({ report }: { report: VisibilityReport }) {
                 </Link>
               </Button>
             )}
-            {report.scoreChange !== null && (
+            {report.score !== null && report.scoreChange !== null && (
               <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700">
                 <TrendingUp className="size-4" aria-hidden="true" />
                 {report.scoreChange} points since last run
@@ -67,15 +69,45 @@ export function VeloraVisibilityHero({ report }: { report: VisibilityReport }) {
               <p className="text-center text-sm font-medium text-muted-foreground">{report.brandName}</p>
             </Card3DItem>
             <Card3DItem depth={58}>
-              <ScoreGauge score={report.score} />
+              <ScoreGauge score={report.recommendedMeasured ? report.score : null} />
             </Card3DItem>
             <Card3DItem depth={26}>
-              <p className="text-center text-xs leading-5 text-muted-foreground">One comparable score across the selected market, language, and AI surfaces.</p>
+              <HeroRecommended report={report} />
             </Card3DItem>
           </div>
         </Card3D>
       </div>
     </section>
+  )
+}
+
+function HeroRecommended({ report }: { report: VisibilityReport }) {
+  const published = report.assistants.filter((assistant) => assistant.status === "published")
+  const recommended = published.length === 1 ? published[0].recommended : null
+  return (
+    <div className="text-center text-xs leading-5 text-muted-foreground">
+      {!report.recommendedMeasured || !recommended ? (
+        <p>Recommended: not measured yet.</p>
+      ) : (
+        <HeroRecommendedFigures recommended={recommended} />
+      )}
+    </div>
+  )
+}
+
+function HeroRecommendedFigures({ recommended }: { recommended: RecommendedSummary }) {
+  const showScore = recommended.score !== null && recommended.denominator >= SMALL_COUNT
+  return (
+    <>
+      {recommended.denominator === 0 ? (
+        <p>{NO_CLEAR_ANSWERS}</p>
+      ) : recommended.score === null ? (
+        <p>not available</p>
+      ) : null}
+      {recommended.denominator > 0 && <p>{recommendedIn(recommended.numerator, recommended.denominator)}</p>}
+      {showScore && recommended.range && <p>Simulated range {recommended.range.low} to {recommended.range.high}</p>}
+      <p>Need-weighted recommended score for one assistant. Several assistants are not blended.</p>
+    </>
   )
 }
 

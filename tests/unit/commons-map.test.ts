@@ -213,8 +213,23 @@ describe("map counts and privacy", () => {
     const delhi = payload.results["1273294"]
     expect(mumbai?.headline).toMatch(/Mumbai/)
     expect(delhi?.headline).toMatch(/Delhi/)
+    expect(mumbai?.note).toMatch(/Agreement in Mumbai/)
     expect(mumbai?.note).toMatch(/not ranked against other cities|not compared with other cities/)
     expect(mumbai?.headline).not.toMatch(/Delhi|London|Tokyo/)
     expect(delhi?.headline).not.toMatch(/Mumbai|London|Tokyo/)
+    expect(payload.cities.every((city) => city.colorName !== "Kettle and Fig" && city.color !== "#e24b2a")).toBe(true)
+    const mumbaiPick = payload.results["1275339"]?.summary.leadingTopPick
+    const londonPick = payload.results["2643743"]?.summary.leadingTopPick
+    const yorkPick = payload.results["5128581"]?.summary.leadingTopPick
+    expect(mumbaiPick).toBeTruthy()
+    expect(londonPick).toBeTruthy()
+    expect(yorkPick).toBeTruthy()
+    expect(new Set([mumbaiPick, londonPick, yorkPick]).size).toBe(3)
+  })
+
+  it("defaults the map question to the same-wording sunscreen example", async () => {
+    const { mapQuestion } = await import("@/server/commons/catalog")
+    expect(mapQuestion().id).toBe("example-oily-sunscreen")
+    expect(mapQuestion().kind).toBe("same-wording")
   })
 })

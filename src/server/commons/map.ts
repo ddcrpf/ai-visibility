@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
-import { cityById, featuredQuestion, renderQuestionText } from "./catalog"
+import { cityById, mapQuestion, renderQuestionText } from "./catalog"
 import { assistantSplitLine, summarizeCity, type GroupSummary } from "./compare"
 import { formatSharePercent, sampleBand } from "./thresholds"
 import { landView } from "./map-geometry"
@@ -13,6 +13,7 @@ export type { MapPayload } from "./map-types"
 
 export const MAP_NEUTRAL = "#8d7d68"
 export const MAP_HOLLOW = "#b7a894"
+export const MAP_CITY_PICK = "#d8cbb8"
 
 const BRAND_COLORS: Record<string, string> = {
   Harbor: "#e24b2a",
@@ -41,7 +42,10 @@ export function brandColor(name: string): string {
 }
 
 /** Dot colour and caption from the existing sample-size rules. */
-export function mapDotState(summary: GroupSummary): Pick<MapDot, "kind" | "hollow" | "color" | "colorName" | "pickLabel" | "caption"> {
+export function mapDotState(
+  summary: GroupSummary,
+  questionKind: QuestionSpec["kind"] = "same-wording",
+): Pick<MapDot, "kind" | "hollow" | "color" | "colorName" | "pickLabel" | "caption"> {
   const band = sampleBand(summary.answerCount)
   if (band === "hidden") {
     return {
@@ -61,9 +65,7 @@ export function mapDotState(summary: GroupSummary): Pick<MapDot, "kind" | "hollo
       color: MAP_NEUTRAL,
       colorName: "Tie",
       pickLabel: names,
-      caption: band === "percent"
-        ? `${names} tied`
-        : `${names} tied`,
+      caption: `${names} tied`,
     }
   }
   if (summary.specialLead || !summary.leadingTopPick) {
@@ -83,6 +85,16 @@ export function mapDotState(summary: GroupSummary): Pick<MapDot, "kind" | "hollo
   const caption = band === "percent"
     ? `${formatSharePercent(count, summary.answerCount)} picked ${pick}`
     : `${count} of ${summary.answerCount} picked ${pick}`
+  if (questionKind === "city-named") {
+    return {
+      kind: band === "percent" ? "percent" : "counts",
+      hollow: false,
+      color: MAP_CITY_PICK,
+      colorName: "City pick",
+      pickLabel: pick,
+      caption,
+    }
+  }
   return {
     kind: band === "percent" ? "percent" : "counts",
     hollow: false,
@@ -130,7 +142,7 @@ export function cityResultCopy(summary: GroupSummary, questionKind: QuestionSpec
     return {
       headline: `${leading.count} of ${summary.answerCount} in ${city} picked ${summary.leadingTopPick}.`,
       note: questionKind === "city-named"
-        ? `This is ${city}'s own top pick. City-named questions are not ranked against other cities.`
+        ? `Agreement in ${city}: ${leading.count} of ${summary.answerCount}. This is ${city}'s own pick. City-named questions are not ranked against other cities.`
         : `This is ${city} only. Counts only, because there are fewer than 30 answers.`,
     }
   }
@@ -138,7 +150,7 @@ export function cityResultCopy(summary: GroupSummary, questionKind: QuestionSpec
   return {
     headline: `${pct} of ${summary.answerCount} in ${city} picked ${summary.leadingTopPick}.`,
     note: questionKind === "city-named"
-      ? `This is ${city}'s own top pick. City-named questions are not ranked against other cities.`
+      ? `Agreement in ${city}: ${pct} of ${summary.answerCount}. This is ${city}'s own pick. City-named questions are not ranked against other cities.`
       : `This is ${city} only.`,
   }
 }
@@ -172,7 +184,7 @@ export function buildMapPayload(input: {
       cityId: count.cityId,
       cityName: count.cityName,
     })
-    const state = mapDotState(summary)
+    const state = mapDotState(summary, input.question.kind)
     const dot: MapDot = {
       cityId: count.cityId,
       cityName: count.cityName,
@@ -211,7 +223,7 @@ export function buildMapPayload(input: {
   }
 }
 
-export async function loadMapPayload(store: CommonsStore, question = featuredQuestion()): Promise<MapPayload> {
+export async function loadMapPayload(store: CommonsStore, question = mapQuestion()): Promise<MapPayload> {
   const evidenceType = evidenceFor(question)
   const counts = await store.countAcceptedByCity(evidenceType, question.id)
   const rows = await store.listAcceptedForMap(evidenceType, question.id)

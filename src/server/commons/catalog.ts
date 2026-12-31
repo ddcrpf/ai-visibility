@@ -81,6 +81,15 @@ export function featuredQuestion(on = new Date()): QuestionSpec {
   return questions[day % questions.length]!
 }
 
+/** The map defaults to the same-wording example so city picks can share one brand scale. */
+export function mapQuestion(questionId?: string | null): QuestionSpec {
+  if (questionId) {
+    const named = questionById(questionId)
+    if (named) return named
+  }
+  return questionById("example-oily-sunscreen") ?? featuredQuestion()
+}
+
 export function renderQuestionText(question: QuestionSpec, cityName?: string): string {
   if (question.kind !== "city-named") return question.text
   return question.text.replaceAll("{city}", cityName?.trim() || "your city")

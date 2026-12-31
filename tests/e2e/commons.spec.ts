@@ -42,7 +42,10 @@ test("contribute flow works on desktop and phone", async ({ page }) => {
 test("map city can be selected by keyboard", async ({ page }) => {
   await page.goto("/map")
   await expect(page.getByText("Example data").first()).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Which sunscreen should I buy for oily skin?" })).toBeVisible()
   await expect(page.getByRole("link", { name: "Add your own" })).toBeVisible()
+  await expect(page.getByRole("button", { name: /^London/ }).first()).toBeVisible()
+  await expect(page.getByRole("button", { name: /^Paris/ }).first()).toBeVisible()
   const mumbai = page.getByRole("button", { name: /^Mumbai/ }).first()
   await mumbai.focus()
   await page.keyboard.press("Enter")

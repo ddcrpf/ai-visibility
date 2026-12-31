@@ -1,6 +1,6 @@
 # Shared answers prototype
 
-A local page where a person can copy a featured question, paste an assistant answer, confirm the brands, and see how that answer compares with other shared answers. This is a prototype. The `/map` page shows one dot per city for today's question.
+A local page where a person can copy a featured question, paste an assistant answer, confirm the brands, and see how that answer compares with other shared answers. This is a prototype. The `/map` page shows one dot per city for the same-wording example question by default.
 
 Collection is manual paste only. There is no browser extension.
 
@@ -113,4 +113,4 @@ Add a question by pull request: give it an id, version, `kind`, `example` flag, 
 
 The city list comes from GeoNames. Attribution and the rebuild command are in `data/commons/ATTRIBUTION.md`. The map land outline is Natural Earth 1:110m Land, also credited there.
 
-The map counts accepted answers only, grouped by city. Under 10 answers a city is a hollow grey dot with the count and no pick. From 10 to 29 the leading pick is named with counts. At 30 or more the leading pick uses percentages. A tie, No top pick and Didn't recommend any use a neutral colour. City-named questions show each city's own top pick and do not rank cities. Full answer text, held answers, unreviewed names and delete codes stay off the map page and `/api/commons/map`.
+The map counts accepted answers only, grouped by city. Under 10 answers a city is a hollow grey dot with the count and no pick. From 10 to 29 the leading pick is named with counts. At 30 or more the leading pick uses percentages. A tie, No top pick and Didn't recommend any use a neutral colour. City-named questions show each city's own top pick and agreement, do not colour dots by brand, and do not rank cities. Full answer text, held answers, unreviewed names and delete codes stay off the map page and `/api/commons/map`.

@@ -142,10 +142,10 @@ export function exampleSeedRows(): StoredAnswer[] {
     "2988507": 12,
   }
   const cafeTopsExtra: Record<string, string[]> = {
-    "2643743": ["Kettle and Fig", "Saffron Lane", "Blue Courtyard"],
-    "5128581": ["Saffron Lane", "Nightjar", "Marigold Room"],
-    "1850147": ["Blue Courtyard", "Copper Finch"],
-    "2988507": ["Nightjar", "Paper Boat Cafe"],
+    "2643743": ["Thames Cup", "Canal Ledger"],
+    "5128581": ["Hudson Mug", "Canal Ledger"],
+    "1850147": ["Lantern Counter", "Canal Ledger"],
+    "2988507": ["Seine Bench", "Canal Ledger"],
   }
   for (const cityId of sunscreenCities) {
     const city = cityMeta(cityId)

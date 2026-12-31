@@ -3,16 +3,17 @@ import { notFound } from "next/navigation"
 
 import { CommonsFrame } from "@/components/commons/commons-frame"
 import { CommonsMap } from "@/components/commons/commons-map"
-import { featuredQuestion } from "@/server/commons/catalog"
+import { mapQuestion } from "@/server/commons/catalog"
 import { commonsEnabled } from "@/server/commons/flag"
 import { landPaths, loadMapPayload } from "@/server/commons/map"
 import { getStore } from "@/server/commons/store"
 
 export const dynamic = "force-dynamic"
 
-export default async function MapPage() {
+export default async function MapPage({ searchParams }: { searchParams: Promise<{ question?: string }> }) {
   if (!commonsEnabled()) notFound()
-  const question = featuredQuestion()
+  const { question: questionId } = await searchParams
+  const question = mapQuestion(questionId)
   const payload = await loadMapPayload(await getStore(), question)
   return (
     <CommonsFrame wide>

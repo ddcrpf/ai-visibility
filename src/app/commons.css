@@ -228,6 +228,7 @@
 @media (min-width: 720px) {
   .commons-choice { grid-template-columns: 1fr 1fr 1fr; }
   .commons-shell { width: min(860px, calc(100% - 48px)); }
+  .commons-shell-wide { width: min(1120px, calc(100% - 48px)); }
 }
 
 .commons-check {
@@ -264,6 +265,39 @@
   font-size: 13px;
 }
 .commons-reveal { animation: commons-rise 420ms ease-out; }
+
+.commons-map-add { margin: 0 0 20px; }
+.commons-map-add .commons-btn { width: auto; min-width: 180px; text-decoration: none; }
+.commons-map-layout { display: grid; gap: 20px; }
+.commons-map-stage { display: grid; gap: 12px; }
+.commons-map-svg, .commons-map-inset svg { width: 100%; height: auto; border-radius: 18px; display: block; }
+.commons-map-inset { margin: 0; }
+.commons-map-inset figcaption { margin-top: 6px; font-size: 13px; color: #cbbba3; }
+.commons-map-hit { fill: transparent; stroke: transparent; cursor: pointer; }
+.commons-map-hit:focus { outline: none; stroke: #f6efe2; stroke-width: 2; }
+.commons-map-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; list-style: none; padding: 0; margin: 0; }
+.commons-map-legend li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.commons-map-swatch { width: 14px; height: 14px; border-radius: 99px; border: 2px solid; display: inline-block; }
+.commons-map-cities { display: flex; flex-wrap: wrap; gap: 8px; }
+.commons-map-city {
+  border: 1px solid rgba(246, 239, 226, 0.18);
+  background: rgba(246, 239, 226, 0.06);
+  color: var(--paper);
+  border-radius: 14px;
+  padding: 8px 10px;
+  text-align: left;
+  min-height: 44px;
+}
+.commons-map-city span { display: block; color: #cbbba3; font-size: 12px; }
+.commons-map-city[aria-pressed="true"] { border-color: var(--vermillion); }
+.commons-map-result h2 { font-size: clamp(24px, 4vw, 36px); margin: 0 0 12px; }
+
+@media (min-width: 900px) {
+  .commons-map-layout { grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr); align-items: start; }
+  .commons-map-stage { grid-template-columns: minmax(0, 1fr) 220px; }
+  .commons-map-svg { grid-column: 1 / -1; }
+  .commons-map-legend { grid-column: 2; }
+}
 
 @keyframes commons-rise {
   from { opacity: 0; transform: translateY(12px); }

@@ -19,9 +19,19 @@ const TABLES: Record<EvidenceType, string> = {
   api: "commons_api_answers",
 }
 
+export type CityAnswerCount = {
+  cityId: string
+  cityName: string
+  countryCode: string
+  countryName: string
+  answerCount: number
+}
+
 export type CommonsStore = {
   list(evidenceType: EvidenceType): Promise<StoredAnswer[]>
   listPublic(evidenceType: EvidenceType): Promise<PublicAnswer[]>
+  countAcceptedByCity(evidenceType: EvidenceType, questionId: string): Promise<CityAnswerCount[]>
+  listAcceptedForMap(evidenceType: EvidenceType, questionId: string): Promise<PublicAnswer[]>
   get(id: string): Promise<StoredAnswer | null>
   getPublic(id: string): Promise<PublicAnswer | null>
   insert(row: StoredAnswer): Promise<void>
@@ -98,6 +108,27 @@ export function memoryStore(seed: StoredAnswer[] = []): CommonsStore & { rows: S
     rows,
     async list(evidenceType) { return rows.filter((row) => row.evidenceType === evidenceType) },
     async listPublic(evidenceType) { return rows.filter((row) => row.evidenceType === evidenceType).map(toPublic) },
+    async countAcceptedByCity(evidenceType, questionId) {
+      const counts = new Map<string, CityAnswerCount>()
+      for (const row of rows) {
+        if (row.evidenceType !== evidenceType || row.questionId !== questionId || row.moderationStatus !== "accepted") continue
+        const current = counts.get(row.cityId)
+        if (current) current.answerCount += 1
+        else counts.set(row.cityId, {
+          cityId: row.cityId,
+          cityName: row.cityName,
+          countryCode: row.countryCode,
+          countryName: row.countryName,
+          answerCount: 1,
+        })
+      }
+      return [...counts.values()]
+    },
+    async listAcceptedForMap(evidenceType, questionId) {
+      return rows
+        .filter((row) => row.evidenceType === evidenceType && row.questionId === questionId && row.moderationStatus === "accepted")
+        .map(toPublic)
+    },
     async get(id) { return rows.find((row) => row.id === id) ?? null },
     async getPublic(id) {
       const row = rows.find((item) => item.id === id)
@@ -161,6 +192,29 @@ export async function postgresStore(connectionString: string): Promise<CommonsSt
     },
     async listPublic(evidenceType) {
       const { rows } = await pool.query(`select ${PUBLIC_COLUMNS} from ${tableOf(evidenceType)}`)
+      return rows.map((row) => toPublic(fromRow({ ...row, answer_text: "", delete_code_hash: null, judge_labels: null } as Record<string, unknown>)))
+    },
+    async countAcceptedByCity(evidenceType, questionId) {
+      const { rows } = await pool.query(
+        `select city_id, city_name, country_code, country_name, count(*)::int as answer_count
+         from ${tableOf(evidenceType)}
+         where question_id = $1 and moderation_status = 'accepted'
+         group by city_id, city_name, country_code, country_name`,
+        [questionId],
+      )
+      return rows.map((row) => ({
+        cityId: String(row.city_id),
+        cityName: String(row.city_name),
+        countryCode: String(row.country_code),
+        countryName: String(row.country_name),
+        answerCount: Number(row.answer_count),
+      }))
+    },
+    async listAcceptedForMap(evidenceType, questionId) {
+      const { rows } = await pool.query(
+        `select ${PUBLIC_COLUMNS} from ${tableOf(evidenceType)} where question_id = $1 and moderation_status = 'accepted'`,
+        [questionId],
+      )
       return rows.map((row) => toPublic(fromRow({ ...row, answer_text: "", delete_code_hash: null, judge_labels: null } as Record<string, unknown>)))
     },
     async get(id) {

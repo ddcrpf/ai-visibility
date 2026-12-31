@@ -39,6 +39,16 @@ test("contribute flow works on desktop and phone", async ({ page }) => {
   }
 })
 
+test("map city can be selected by keyboard", async ({ page }) => {
+  await page.goto("/map")
+  await expect(page.getByText("Example data").first()).toBeVisible()
+  await expect(page.getByRole("link", { name: "Add your own" })).toBeVisible()
+  const mumbai = page.getByRole("button", { name: /^Mumbai/ }).first()
+  await mumbai.focus()
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("heading", { name: /Mumbai/ })).toBeVisible()
+})
+
 test("forged card parameters cannot change the stored claim", async ({ request }) => {
   const submit = await request.post("/api/commons/submit", {
     data: {

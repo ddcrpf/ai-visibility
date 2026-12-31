@@ -168,6 +168,25 @@ function summarizeGroup(
   }
 }
 
+/** City-only summary. The map never falls back to a country or to all cities. */
+export function summarizeCity(
+  rows: readonly PublicAnswer[],
+  input: {
+    evidenceType: EvidenceType
+    questionId: string
+    questionKind: QuestionKind
+    cityId: string
+    cityName: string
+  },
+): GroupSummary {
+  const cityRows = accepted(rows, input.evidenceType, input.questionId)
+    .filter((row) => row.cityId === input.cityId)
+  if (!enoughToCompare(cityRows.length)) {
+    return summarizeGroup(cityRows, input.evidenceType, input.questionId, input.questionKind, "city-progress", input.cityName)
+  }
+  return summarizeGroup(cityRows, input.evidenceType, input.questionId, input.questionKind, "city", input.cityName)
+}
+
 export function summarizeResults(
   rows: readonly PublicAnswer[],
   input: {

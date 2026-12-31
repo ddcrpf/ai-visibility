@@ -263,6 +263,8 @@ export function ContributeFlow({ question, sampleAnswer }: { question: Question;
               <a href={`/api/commons/answers/${result.id}/card?size=portrait`}>Download portrait</a>
               {" · "}
               <a href={`/api/commons/answers/${result.id}/card?size=landscape`}>Download landscape</a>
+              {" · "}
+              <a href="/map">See the map</a>
             </p>
           </div>
         )}

@@ -3,6 +3,14 @@ import { HEADLINE_RULE, SUBMITTER_LABELS_VERSION, SCHEMA_VERSION, EXAMPLE_CITY_I
 
 const ASSISTANTS: Assistant[] = ["chatgpt", "claude", "gemini"]
 
+/** Extra example cities so the map can show every sample band, including a tie. */
+export const EXAMPLE_MAP_CITY_IDS = [
+  "2643743", // London
+  "5128581", // New York City
+  "1850147", // Tokyo
+  "2988507", // Paris
+] as const
+
 function labels(questionId: string, top: string, extras: string[] = []): SubmitterLabels {
   const names = [top, ...extras.filter((name) => name !== top)]
   const known = brandsForQuestion(questionId)
@@ -65,7 +73,7 @@ export function exampleSeedRows(): StoredAnswer[] {
     "1279233": ["Marigold Room", "Copper Finch"],
   }
 
-  // Mumbai sunscreen: 84 answers → percentages. Delhi: 18 → counts. Pune: 6 → not enough.
+  // Mumbai sunscreen: 84 answers → percentages. Delhi: 18 → counts and a tie. Pune: 6 → not enough.
   const sunscreenCounts: Record<string, number> = {
     "1275339": 84,
     "1273294": 18,
@@ -75,17 +83,30 @@ export function exampleSeedRows(): StoredAnswer[] {
     "1275004": 9,
     "1259229": 6,
     "1279233": 4,
+    "2643743": 16,
+    "5128581": 36,
+    "1850147": 8,
+    "2988507": 14,
+  }
+  const sunscreenLead: Record<string, string> = {
+    "2643743": "Harbor",
+    "5128581": "Lumen",
   }
 
   let n = 0
-  for (const cityId of EXAMPLE_CITY_IDS) {
+  const sunscreenCities = [...EXAMPLE_CITY_IDS, ...EXAMPLE_MAP_CITY_IDS]
+  for (const cityId of sunscreenCities) {
     const city = cityMeta(cityId)
     const count = sunscreenCounts[cityId] ?? 0
     for (let i = 0; i < count; i += 1) {
       const assistant = ASSISTANTS[i % 3]!
       const top = cityId === "1275339"
         ? (i < 52 ? "Harbor" : i < 70 ? "Lumen" : "Northstar")
-        : sunscreenTops[i % sunscreenTops.length]!
+        : cityId === "2988507"
+          ? (i < 7 ? "Harbor" : "Lumen")
+          : sunscreenLead[cityId]
+            ? (i < Math.ceil(count * 0.7) ? sunscreenLead[cityId]! : sunscreenTops[i % sunscreenTops.length]!)
+            : sunscreenTops[i % sunscreenTops.length]!
       n += 1
       rows.push(exampleAnswer({
         id: `example-sunscreen-${n}`,
@@ -115,14 +136,26 @@ export function exampleSeedRows(): StoredAnswer[] {
     "1275004": 5,
     "1259229": 4,
     "1279233": 3,
+    "2643743": 16,
+    "5128581": 36,
+    "1850147": 7,
+    "2988507": 12,
   }
-  for (const cityId of EXAMPLE_CITY_IDS) {
+  const cafeTopsExtra: Record<string, string[]> = {
+    "2643743": ["Kettle and Fig", "Saffron Lane", "Blue Courtyard"],
+    "5128581": ["Saffron Lane", "Nightjar", "Marigold Room"],
+    "1850147": ["Blue Courtyard", "Copper Finch"],
+    "2988507": ["Nightjar", "Paper Boat Cafe"],
+  }
+  for (const cityId of sunscreenCities) {
     const city = cityMeta(cityId)
     const count = cafeCounts[cityId] ?? 0
-    const tops = cafeTopsByCity[cityId] ?? ["Kettle and Fig"]
+    const tops = cafeTopsByCity[cityId] ?? cafeTopsExtra[cityId] ?? ["Kettle and Fig"]
     for (let i = 0; i < count; i += 1) {
       const assistant = ASSISTANTS[i % 3]!
-      const top = i < Math.ceil(count * 0.6) ? tops[0]! : tops[i % tops.length]!
+      const top = cityId === "1273294" || cityId === "2988507"
+        ? tops[i % 2]!
+        : i < Math.ceil(count * 0.6) ? tops[0]! : tops[i % tops.length]!
       n += 1
       rows.push(exampleAnswer({
         id: `example-cafe-${n}`,

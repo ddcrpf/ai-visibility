@@ -270,9 +270,7 @@
 .commons-map-add .commons-btn { width: auto; min-width: 180px; text-decoration: none; }
 .commons-map-layout { display: grid; gap: 20px; }
 .commons-map-stage { display: grid; gap: 12px; }
-.commons-map-svg, .commons-map-inset svg { width: 100%; height: auto; border-radius: 18px; display: block; }
-.commons-map-inset { margin: 0; }
-.commons-map-inset figcaption { margin-top: 6px; font-size: 13px; color: #cbbba3; }
+.commons-map-svg { width: 100%; height: auto; border-radius: 18px; display: block; }
 .commons-map-hit { fill: transparent; stroke: transparent; cursor: pointer; }
 .commons-map-hit:focus { outline: none; stroke: #f6efe2; stroke-width: 2; }
 .commons-map-legend {
@@ -315,8 +313,7 @@
   .commons-map-stage { grid-template-columns: 220px minmax(0, 1fr); align-items: start; }
   .commons-map-svg { grid-column: 1 / -1; }
   .commons-map-legend { grid-column: 1 / -1; }
-  .commons-map-inset { grid-column: 1; }
-  .commons-map-cities { grid-column: 2; }
+  .commons-map-cities { grid-column: 1 / -1; }
 }
 
 @keyframes commons-rise {

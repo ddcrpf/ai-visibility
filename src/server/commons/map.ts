@@ -92,7 +92,7 @@ export function mapDotState(
   const count = leading?.count ?? 0
   const pick = summary.leadingTopPick
   const caption = band === "percent"
-    ? `${formatSharePercent(count, summary.answerCount)} picked ${pick}`
+    ? `${formatSharePercent(count, summary.answerCount)} of ${summary.answerCount} picked ${pick}`
     : `${count} of ${summary.answerCount} picked ${pick}`
   if (questionKind === "city-named") {
     return {

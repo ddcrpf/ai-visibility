@@ -107,7 +107,7 @@ describe("map dot state", () => {
     const state = mapDotState(summary)
     expect(state.kind).toBe("percent")
     expect(state.pickLabel).toBe("Harbor")
-    expect(state.caption).toBe("67% picked Harbor")
+    expect(state.caption).toBe("67% of 30 picked Harbor")
   })
 
   it("uses a neutral colour for a tie, never a brand colour", () => {

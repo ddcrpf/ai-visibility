@@ -24,7 +24,7 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
       <p className="commons-map-add">
         <Link className="commons-btn" href="/today">Add your own</Link>
       </p>
-      <CommonsMap payload={payload} worldLand={landPaths("world")} regionLand={landPaths("region")} indiaLand={landPaths("india")} />
+      <CommonsMap payload={payload} worldLand={landPaths("world")} regionLand={landPaths("region")} />
       <p className="commons-muted" style={{ marginTop: 16 }}>Land outline: Natural Earth 1:110m Land, public domain.</p>
     </CommonsFrame>
   )

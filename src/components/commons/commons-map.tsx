@@ -69,8 +69,8 @@ function CityResult({ payload, cityId }: { payload: MapPayload; cityId: string }
 
 function spreadDots(cities: MapDot[], kind: MapViewKind) {
   const maxCount = Math.max(1, ...cities.map((city) => city.answerCount))
-  const maxRadius = kind === "india" ? 18 : kind === "region" ? 22 : 18
-  const minRadius = kind === "india" ? 7 : kind === "region" ? 8 : 6
+  const maxRadius = kind === "region" ? 22 : 18
+  const minRadius = kind === "region" ? 8 : 6
   const placed = cities.map((city) => {
     const point = projectCity(city.lon, city.lat, kind)
     return { city, x: point.x, y: point.y, radius: dotRadius(city.answerCount, maxCount, maxRadius, minRadius) }
@@ -133,7 +133,7 @@ function Dots({
   selected: string | null
   onSelect: (cityId: string) => void
 }) {
-  const cities = kind === "india" ? payload.cities.filter((city) => city.countryName === "India") : payload.cities
+  const cities = payload.cities
   return (
     <>
       {spreadDots(cities, kind).map(({ city, x, y, radius }) => {
@@ -169,12 +169,10 @@ export function CommonsMap({
   payload,
   worldLand,
   regionLand,
-  indiaLand,
 }: {
   payload: MapPayload
   worldLand: string[]
   regionLand: string[]
-  indiaLand: string[]
 }) {
   const [selected, setSelected] = useState<string | null>(null)
   const [view, setView] = useState<"region" | "world">("region")
@@ -215,16 +213,6 @@ export function CommonsMap({
             </li>
           ))}
         </ul>
-        <figure className="commons-map-inset">
-          <svg viewBox="0 0 280 320" role="group" aria-label="India inset, so nearby cities stay selectable">
-            <rect width="280" height="320" fill="#1d3a34" />
-            {indiaLand.map((path, index) => (
-              <path key={`india-${index}`} d={path} fill="#cbb892" stroke="#8d7d68" strokeWidth="0.8" />
-            ))}
-            <Dots payload={payload} kind="india" selected={selected} onSelect={setSelected} />
-          </svg>
-          <figcaption>India</figcaption>
-        </figure>
         <div className="commons-map-cities">
           {payload.cities.map((city) => (
             <button
